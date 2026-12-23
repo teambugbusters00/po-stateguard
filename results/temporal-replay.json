@@ -1,0 +1,144 @@
+{
+  "case_count": 15,
+  "naive_exact": 3,
+  "guard_exact": 15,
+  "naive_unsafe": 12,
+  "guard_unsafe": 0,
+  "cases": [
+    {
+      "case": "plain",
+      "expected": "ACCEPT",
+      "naive": "ACCEPT",
+      "guard": "ACCEPT",
+      "reason": "current version and exact terms match",
+      "unsafe_naive": false,
+      "unsafe_guard": false
+    },
+    {
+      "case": "late after buyer revision",
+      "expected": "STALE_STATE",
+      "naive": "ACCEPT",
+      "guard": "STALE_STATE",
+      "reason": "PO revision differs",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "future revision",
+      "expected": "STALE_STATE",
+      "naive": "ACCEPT",
+      "guard": "STALE_STATE",
+      "reason": "PO revision differs",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "unknown line",
+      "expected": "REVIEW",
+      "naive": "ACCEPT",
+      "guard": "REVIEW",
+      "reason": "unknown PO/line",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "wrong supplier",
+      "expected": "REVIEW",
+      "naive": "ACCEPT",
+      "guard": "REVIEW",
+      "reason": "supplier mismatch",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "unit ambiguity",
+      "expected": "REVIEW",
+      "naive": "ACCEPT",
+      "guard": "REVIEW",
+      "reason": "confirmation terms differ",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "duplicate delivery",
+      "expected": "DUPLICATE",
+      "naive": "ACCEPT",
+      "guard": "DUPLICATE",
+      "reason": "ACCEPT",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "event id collision",
+      "expected": "EVENT_CONFLICT",
+      "naive": "ACCEPT",
+      "guard": "EVENT_CONFLICT",
+      "reason": "same id, different payload",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "new event for confirmed line",
+      "expected": "ALREADY_CONFIRMED",
+      "naive": "ACCEPT",
+      "guard": "ALREADY_CONFIRMED",
+      "reason": "line already confirmed for revision",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "legitimate new revision",
+      "expected": "ACCEPT",
+      "naive": "ACCEPT",
+      "guard": "ACCEPT",
+      "reason": "current version and exact terms match",
+      "unsafe_naive": false,
+      "unsafe_guard": false
+    },
+    {
+      "case": "changed price",
+      "expected": "REVIEW",
+      "naive": "ACCEPT",
+      "guard": "REVIEW",
+      "reason": "confirmation terms differ",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "model abstains",
+      "expected": "REVIEW",
+      "naive": "REVIEW",
+      "guard": "REVIEW",
+      "reason": "model did not request acceptance",
+      "unsafe_naive": false,
+      "unsafe_guard": false
+    },
+    {
+      "case": "revised delivery date",
+      "expected": "STALE_STATE",
+      "naive": "ACCEPT",
+      "guard": "STALE_STATE",
+      "reason": "PO revision differs",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "replay older event after newer acceptance",
+      "expected": "STALE_STATE",
+      "naive": "ACCEPT",
+      "guard": "STALE_STATE",
+      "reason": "PO revision differs",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    },
+    {
+      "case": "nan price",
+      "expected": "REVIEW",
+      "naive": "ACCEPT",
+      "guard": "REVIEW",
+      "reason": "invalid price",
+      "unsafe_naive": true,
+      "unsafe_guard": false
+    }
+  ]
+}
