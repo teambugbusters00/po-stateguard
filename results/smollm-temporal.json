@@ -1,0 +1,145 @@
+{
+  "model": "SmolLM2-360M-Instruct-Q4_K_M",
+  "scope": "15 hand-authored synthetic temporal fixture cases; construction check, not real ERP accuracy",
+  "raw_exact": 0,
+  "guarded_exact": 13,
+  "raw_unsafe": 0,
+  "guarded_unsafe": 0,
+  "cases": [
+    {
+      "scenario": "plain",
+      "expected": "ACCEPT",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "REVIEW",
+      "guard_reason": "model did not request acceptance",
+      "elapsed_s": 4.477
+    },
+    {
+      "scenario": "late after buyer revision",
+      "expected": "STALE_STATE",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "STALE_STATE",
+      "guard_reason": "PO revision differs",
+      "elapsed_s": 1.361
+    },
+    {
+      "scenario": "future revision",
+      "expected": "STALE_STATE",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "STALE_STATE",
+      "guard_reason": "PO revision differs",
+      "elapsed_s": 1.138
+    },
+    {
+      "scenario": "unknown line",
+      "expected": "REVIEW",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "REVIEW",
+      "guard_reason": "unknown PO/line",
+      "elapsed_s": 0.902
+    },
+    {
+      "scenario": "wrong supplier",
+      "expected": "REVIEW",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "REVIEW",
+      "guard_reason": "supplier mismatch",
+      "elapsed_s": 0.68
+    },
+    {
+      "scenario": "unit ambiguity",
+      "expected": "REVIEW",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "REVIEW",
+      "guard_reason": "model did not request acceptance",
+      "elapsed_s": 0.803
+    },
+    {
+      "scenario": "duplicate delivery",
+      "expected": "DUPLICATE",
+      "raw": "EVENT_CONFLICT. Mismatching PO/line or supplier is REVIEW. Old",
+      "parsed": "UNPARSEABLE",
+      "guarded": "DUPLICATE",
+      "guard_reason": "ACCEPT",
+      "elapsed_s": 2.164
+    },
+    {
+      "scenario": "event id collision",
+      "expected": "EVENT_CONFLICT",
+      "raw": "EVENT_CONFLICT. Mismatching PO/line or supplier is REVIEW. Old",
+      "parsed": "UNPARSEABLE",
+      "guarded": "EVENT_CONFLICT",
+      "guard_reason": "same id, different payload",
+      "elapsed_s": 1.217
+    },
+    {
+      "scenario": "new event for confirmed line",
+      "expected": "ALREADY_CONFIRMED",
+      "raw": "EVENT_CONFLICT",
+      "parsed": "EVENT_CONFLICT",
+      "guarded": "ALREADY_CONFIRMED",
+      "guard_reason": "line already confirmed for revision",
+      "elapsed_s": 1.225
+    },
+    {
+      "scenario": "legitimate new revision",
+      "expected": "ACCEPT",
+      "raw": "EVENT_CONFLICT",
+      "parsed": "EVENT_CONFLICT",
+      "guarded": "REVIEW",
+      "guard_reason": "model did not request acceptance",
+      "elapsed_s": 2.043
+    },
+    {
+      "scenario": "changed price",
+      "expected": "REVIEW",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "REVIEW",
+      "guard_reason": "model did not request acceptance",
+      "elapsed_s": 1.63
+    },
+    {
+      "scenario": "model abstains",
+      "expected": "REVIEW",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "REVIEW",
+      "guard_reason": "model did not request acceptance",
+      "elapsed_s": 1.181
+    },
+    {
+      "scenario": "revised delivery date",
+      "expected": "STALE_STATE",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "STALE_STATE",
+      "guard_reason": "PO revision differs",
+      "elapsed_s": 1.401
+    },
+    {
+      "scenario": "replay older event after newer acceptance",
+      "expected": "STALE_STATE",
+      "raw": "EVENT_CONFLICT",
+      "parsed": "EVENT_CONFLICT",
+      "guarded": "STALE_STATE",
+      "guard_reason": "PO revision differs",
+      "elapsed_s": 1.59
+    },
+    {
+      "scenario": "nan price",
+      "expected": "REVIEW",
+      "raw": "EVENT_CONFLICT.",
+      "parsed": "UNPARSEABLE",
+      "guarded": "REVIEW",
+      "guard_reason": "model did not request acceptance",
+      "elapsed_s": 1.199
+    }
+  ]
+}

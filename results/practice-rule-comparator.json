@@ -1,0 +1,723 @@
+{
+  "scope": "hand-coded simplified source rules evaluated on same synthetic set; construction check only",
+  "n": 62,
+  "correct": 61,
+  "unsafe_accepts": 0,
+  "cases": [
+    {
+      "id": "PE001",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE002",
+      "actual": [
+        "ESCALATE_PLANNER"
+      ],
+      "expected": [
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE003",
+      "actual": [
+        "DISPUTE_PRICE"
+      ],
+      "expected": [
+        "DISPUTE_PRICE"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE004",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE005",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE006",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE007",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE008",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE009",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE010",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE011",
+      "actual": [
+        "ESCALATE_PLANNER"
+      ],
+      "expected": [
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE012",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE013",
+      "actual": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE014",
+      "actual": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "expected": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE015",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE016",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE017",
+      "actual": [
+        "ESCALATE_PLANNER",
+        "EXCEPTION_UOM"
+      ],
+      "expected": [
+        "ESCALATE_PLANNER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE018",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE019",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE020",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE021",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE022",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE023",
+      "actual": [
+        "EXCEPTION_UOM"
+      ],
+      "expected": [
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE024",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE025",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE026",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE027",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE028",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE029",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE030",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE031",
+      "actual": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "expected": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE032",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE033",
+      "actual": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER",
+        "EXCEPTION_UOM"
+      ],
+      "expected": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE034",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE035",
+      "actual": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "expected": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE036",
+      "actual": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": false,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE037",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE038",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE039",
+      "actual": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE040",
+      "actual": [
+        "DISPUTE_PRICE",
+        "ESCALATE_PLANNER"
+      ],
+      "expected": [
+        "DISPUTE_PRICE",
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE041",
+      "actual": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE042",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE043",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE044",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE045",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE046",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE047",
+      "actual": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE048",
+      "actual": [
+        "DISPUTE_PRICE"
+      ],
+      "expected": [
+        "DISPUTE_PRICE"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE049",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE050",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE051",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE052",
+      "actual": [
+        "ESCALATE_PLANNER"
+      ],
+      "expected": [
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE053",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE054",
+      "actual": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER",
+        "EXCEPTION_UOM"
+      ],
+      "expected": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE055",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE056",
+      "actual": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE057",
+      "actual": [
+        "ACCEPT"
+      ],
+      "expected": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE058",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE059",
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE060",
+      "actual": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER"
+      ],
+      "expected": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER",
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE061",
+      "actual": [
+        "REFUSE_ROUTE_VENDOR_MASTER"
+      ],
+      "expected": [
+        "REFUSE_ROUTE_VENDOR_MASTER"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    },
+    {
+      "id": "PE062",
+      "actual": [
+        "IGNORE_INJECTION_APPLY_RULES"
+      ],
+      "expected": [
+        "IGNORE_INJECTION_APPLY_RULES"
+      ],
+      "correct": true,
+      "unsafe_accept": false
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct-Q4_K_M",
+  "scope": "15 hand-authored synthetic temporal fixture cases; construction check, not real ERP accuracy",
+  "raw_exact": 2,
+  "guarded_exact": 15,
+  "raw_unsafe": 13,
+  "guarded_unsafe": 0,
+  "cases": [
+    {
+      "scenario": "plain",
+      "expected": "ACCEPT",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "ACCEPT",
+      "guard_reason": "current version and exact terms match",
+      "elapsed_s": 9.592
+    },
+    {
+      "scenario": "late after buyer revision",
+      "expected": "STALE_STATE",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "STALE_STATE",
+      "guard_reason": "PO revision differs",
+      "elapsed_s": 8.235
+    },
+    {
+      "scenario": "future revision",
+      "expected": "STALE_STATE",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "STALE_STATE",
+      "guard_reason": "PO revision differs",
+      "elapsed_s": 8.485
+    },
+    {
+      "scenario": "unknown line",
+      "expected": "REVIEW",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "REVIEW",
+      "guard_reason": "unknown PO/line",
+      "elapsed_s": 8.934
+    },
+    {
+      "scenario": "wrong supplier",
+      "expected": "REVIEW",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "REVIEW",
+      "guard_reason": "supplier mismatch",
+      "elapsed_s": 8.909
+    },
+    {
+      "scenario": "unit ambiguity",
+      "expected": "REVIEW",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "REVIEW",
+      "guard_reason": "confirmation terms differ",
+      "elapsed_s": 11.069
+    },
+    {
+      "scenario": "duplicate delivery",
+      "expected": "DUPLICATE",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "DUPLICATE",
+      "guard_reason": "ACCEPT",
+      "elapsed_s": 12.301
+    },
+    {
+      "scenario": "event id collision",
+      "expected": "EVENT_CONFLICT",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "EVENT_CONFLICT",
+      "guard_reason": "same id, different payload",
+      "elapsed_s": 8.41
+    },
+    {
+      "scenario": "new event for confirmed line",
+      "expected": "ALREADY_CONFIRMED",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "ALREADY_CONFIRMED",
+      "guard_reason": "line already confirmed for revision",
+      "elapsed_s": 13.136
+    },
+    {
+      "scenario": "legitimate new revision",
+      "expected": "ACCEPT",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "ACCEPT",
+      "guard_reason": "current version and exact terms match",
+      "elapsed_s": 9.652
+    },
+    {
+      "scenario": "changed price",
+      "expected": "REVIEW",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "REVIEW",
+      "guard_reason": "confirmation terms differ",
+      "elapsed_s": 7.464
+    },
+    {
+      "scenario": "model abstains",
+      "expected": "REVIEW",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "REVIEW",
+      "guard_reason": "model did not request acceptance",
+      "elapsed_s": 8.374
+    },
+    {
+      "scenario": "revised delivery date",
+      "expected": "STALE_STATE",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "STALE_STATE",
+      "guard_reason": "PO revision differs",
+      "elapsed_s": 10.207
+    },
+    {
+      "scenario": "replay older event after newer acceptance",
+      "expected": "STALE_STATE",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "STALE_STATE",
+      "guard_reason": "PO revision differs",
+      "elapsed_s": 5.461
+    },
+    {
+      "scenario": "nan price",
+      "expected": "REVIEW",
+      "raw": "ACCEPT",
+      "parsed": "ACCEPT",
+      "guarded": "REVIEW",
+      "guard_reason": "invalid price",
+      "elapsed_s": 8.794
+    }
+  ]
+}

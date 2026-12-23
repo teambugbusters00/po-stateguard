@@ -17,7 +17,8 @@ class Confirmation:
     proposed_action: str = "ACCEPT"
 
 def canonical(e):
-    return hashlib.sha256(json.dumps(asdict(e),sort_keys=True).encode()).hexdigest()
+    payload=asdict(e); payload.pop("proposed_action")
+    return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
 
 class Gate:
     def __init__(self, path=":memory:"):
