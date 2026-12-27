@@ -13,6 +13,10 @@ from app import Desk, Handler, fallback
 
 class HTTPWorkflowTests(unittest.TestCase):
     def setUp(self):
+        # Deployment tests must never use provider credentials or share rate counters.
+        env=patch.dict('os.environ',{},clear=True);env.start();self.addCleanup(env.stop)
+        for attr,value in [('last_draft',0.0),('draft_count',0)]:
+            reset=patch.object(Handler,attr,value);reset.start();self.addCleanup(reset.stop)
         self.tmp=tempfile.TemporaryDirectory()
         self.desk=Desk(Path(self.tmp.name)/'http.db');self.desk.seed()
         # Test subclass avoids modifying the actual runtime configuration.
@@ -72,3 +76,4 @@ class HTTPWorkflowTests(unittest.TestCase):
                 self.assertEqual(r.status,200);self.assertGreater(len(r.read()),100)
 
 if __name__=='__main__': unittest.main()
+
