@@ -105,6 +105,32 @@ class GeminiTests(unittest.TestCase):
         from app import make_draft
         with patch.dict('os.environ',{'GEMINI_API_KEY':'dummy'},clear=True),patch('app.urlopen',return_value=io.BytesIO(b'{"candidates":[]}')):
             self.assertIn('offline fallback',make_draft('Title','Body text')['mode'])
+    def test_groq_fallback_after_gemini_error(self):
+        from app import make_draft
+        env={'GEMINI_API_KEY':'dummy','GROQ_API_KEY':'dummy','GROQ_MODEL':'groq-test'}
+        with patch.dict('os.environ',env,clear=True),patch('app.gemini_draft',side_effect=TimeoutError()),patch('app.groq_draft',return_value={'mode':'Groq test',**self.obj}) as groq:
+            self.assertIn('Fallback from Gemini',make_draft('Title','Body text')['mode'])
+            groq.assert_called_once()
+    def test_groq_responses_schema(self):
+        import json,io
+        from app import groq_draft
+        response={'choices':[{'finish_reason':'stop','message':{'content':json.dumps(self.obj)}}],'model':'groq-test'}
+        with patch('app.urlopen',return_value=io.BytesIO(json.dumps(response).encode())) as mock:
+            self.assertIn('Groq',groq_draft('Title','Body text','dummy','groq-test')['mode'])
+            req=mock.call_args.args[0]
+            self.assertEqual(req.full_url,'https://api.groq.com/openai/v1/chat/completions')
+            self.assertEqual(json.loads(req.data)['response_format']['type'],'json_object')
+    def test_generic_provider_fallback_after_gemini_error(self):
+        import json,io
+        from app import make_draft
+        env={'GEMINI_API_KEY':'dummy','LLM_API_KEY':'dummy','LLM_BASE_URL':'https://example.com/v1','LLM_MODEL':'other-test'}
+        response={'choices':[{'finish_reason':'stop','message':{'content':json.dumps(self.obj)}}]}
+        with patch.dict('os.environ',env,clear=True),patch('app.gemini_draft',side_effect=TimeoutError()),patch('app.urlopen',return_value=io.BytesIO(json.dumps(response).encode())):
+            self.assertIn('Fallback from Gemini',make_draft('Title','Body text')['mode'])
+    def test_offline_website_preserves_source_not_only_summary(self):
+        from app import fallback
+        body='Sentence one. Sentence two. Sentence three.'
+        self.assertIn('Sentence three.',fallback('Title',body)['website'])
     def test_invalid_category_schema(self):
         import json
         from app import parse_draft
@@ -127,3 +153,4 @@ class GeminiStartupProbeTests(unittest.TestCase):
             self.assertEqual(verify_gemini_startup(),'failed');self.assertIn('FAIL',log.call_args.args[0])
 
 if __name__=='__main__':unittest.main()
+
