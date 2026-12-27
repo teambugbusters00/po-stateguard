@@ -27,20 +27,23 @@ Requires Python 3.10+ (no dependencies or API key required). From this directory
 python app.py
 ```
 
-Open http://127.0.0.1:8000. A SQLite database is created locally and seeded with three clearly labeled synthetic articles. Keep this app bound to loopback; it has no production authentication. Use `AGRIDESK_DB` to override the database path and `PORT` to override port. Use a fresh DB filename for a clean demonstration.
+Open http://127.0.0.1:8000. A SQLite database is created locally and seeded with three clearly labeled synthetic articles. Keep this app bound to loopback; it has no production-grade authentication. Use `AGRIDESK_DB` to override the database path and `PORT` to override port. Use a fresh DB filename for a clean demonstration.
 
-### Optional LLM integration
+### Gemini integration
 
-Without credentials, a deterministic extractive fallback provides grounded English copy and **does not translate**. It is not an LLM. To enable English editorial generation and Hindi model translation, set three environment variables for a compatible provider (base URL including `/v1`, as appropriate to that provider):
+Without credentials, the local deterministic extractive fallback generates English editorial copy and explicitly does not translate. Configure Gemini in the server environment (never browser code):
 
 ```bash
-export LLM_BASE_URL="https://your-provider.example/v1"
-export LLM_MODEL="your-model-id"
-export LLM_API_KEY="your-secret-key"
+export GEMINI_API_KEY="your-secret-key"
+export GEMINI_MODEL="gemini-3.5-flash-lite"  # optional, set to a model available to your project
 python app.py
 ```
 
-On Windows PowerShell use `$env:LLM_BASE_URL = '...'`, etc. Never commit a real key. Configured providers receive intake headline and text; use only authorized non-sensitive source material. Malformed responses or provider failure fall back to offline extraction. Model output remains unverified and must be reviewed. No provider was configured for the offline tests.
+Use `$env:GEMINI_API_KEY = '...'` in PowerShell. The Gemini-native REST API uses a JSON response schema and produces English web, WhatsApp, and social copy, four localization drafts (Hindi, Marathi, Gujarati, Bengali), a suggested category and a human verification checklist. It does not independently check source accuracy. Model responses are validated, failures fall back to offline extraction with a visible status, and measured latency/token counts are displayed when returned. Provider availability and actual translations require a real key. Only use authorized non-sensitive source text. Gemini receives that text when configured. Legacy OpenAI-compatible settings remain supported for local testing, but Gemini takes priority.
+
+### Deploy from GitHub to Render (free demo)
+
+Use a Python Web Service from this repository's `agridesk-interview` branch, with root directory `agri-newsdesk`, build command `python -m unittest -v`, and start command `python app.py`. Set `HOST=0.0.0.0`, `DEMO_ACCESS_TOKEN` to a strong unique access code, and optionally `GEMINI_API_KEY` and `GEMINI_MODEL` in **Environment** (not source files). Configure HTTP health check `/healthz`. `PORT` is injected by the hosting platform. The app refuses public binding without an access token of at least 12 characters; auth protects all API state and mutations. The access code is entered in the dashboard and kept in browser session storage. The server itself holds the Gemini key and never returns it to the browser. A per-process limited number of AI requests and a small generation cooldown reduce demo cost; this is not a full production quota/auth system. On Render's free instance SQLite data is ephemeral and resets on redeploy, restart or spin-down, and the service may cold start. No persistent production DB or real publishing is implied.
 
 ## Architecture
 
@@ -80,8 +83,8 @@ The important engineering idea is not to trust the AI to perform side effects: d
 python -m unittest -v
 ```
 
-13 unit tests cover dedupe, invalid sources, approval, stale requests, numeric flags, revision, successful staging, multi-channel staging and audit logging.
+18 unit tests cover dedupe, invalid sources, approval, stale requests, numeric flags, revision, successful staging, multi-channel staging audit logging, Gemini schema parsing and failure fallback. A direct HTTP smoke test also checks protected access, CORS and guarded state transitions. Live Gemini output is unverified until a key is configured.
 
 ## Product validation and limits
 
-Validate with an editorial team before claiming impact: measure time to reviewed article, editor correction rate, duplicate false positives, source-verified rate, and approval-to-stage latency. Compare actual pilot outcomes versus a baseline; no fabricated performance claims. Next steps: authenticated user roles, real CMS integration with idempotency keys and retry handling, source verification tools, correction/withdrawal workflows, multilingual editorial quality evaluation, secret management, backups, monitoring and integrations that respect permissions. The current system is a local single-user prototype with a simulated editor role and no production authorization; it is not a deployment-ready newsroom.
+Validate with an editorial team before claiming impact: measure time to reviewed article, editor correction rate, duplicate false positives, source-verified rate, and approval-to-stage latency. Compare actual pilot outcomes versus a baseline; no fabricated performance claims. Next steps: authenticated user roles, real CMS integration with idempotency keys and retry handling, source verification tools, correction/withdrawal workflows, multilingual editorial quality evaluation, secret management, backups, monitoring and integrations that respect permissions. The current system is a single-user demo with a shared access code and simulated editor role, not production authorization; it is not a deployment-ready newsroom.

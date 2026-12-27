@@ -48,4 +48,42 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.d.snapshot()['audit'][0]['result'],'BLOCKED')
     def test_multiple_channels(self):
         a=self.approve();p=self.d.action(a['id'],a['version'],'PUBLISH');self.d.action(p['id'],p['version'],'PUBLISH',channel='Social');self.assertEqual(len(self.d.snapshot()['outbox']),2)
+
+class GeminiTests(unittest.TestCase):
+    def setUp(self):
+        from app import DRAFT_FIELDS
+        self.obj={k:'Source-supported editorial draft' for k in DRAFT_FIELDS}
+        self.obj['category_suggestion']='Events'
+    def valid_response(self):
+        import json, io
+        return io.BytesIO(json.dumps({'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':json.dumps(self.obj)}]}}],'modelVersion':'gemini-test'}).encode())
+    def test_native_gemini_request_and_schema(self):
+        import json
+        from app import gemini_draft, DRAFT_FIELDS
+        with patch('app.urlopen',return_value=self.valid_response()) as mocked:
+            out=gemini_draft('Test headline','Test source text','dummy-test-key','gemini-test')
+            req=mocked.call_args.args[0];sent=json.loads(req.data)
+            self.assertEqual(req.full_url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent')
+            self.assertIn('dummy-test-key',req.headers.values());self.assertNotIn('dummy-test-key',req.full_url)
+            self.assertEqual(set(sent['generationConfig']['responseJsonSchema']['required']),set(DRAFT_FIELDS))
+            self.assertIn('Gemini',out['mode']); self.assertTrue(out['hindi'])
+    def test_gemini_preferred_over_openai_compatible(self):
+        from app import make_draft
+        with patch.dict('os.environ',{'GEMINI_API_KEY':'dummy','GEMINI_MODEL':'gemini-test','LLM_API_KEY':'other'},clear=True),patch('app.urlopen',return_value=self.valid_response()):
+            self.assertIn('Gemini ·',make_draft('Title','Body text')['mode'])
+    def test_gemini_failure_fallback_visible(self):
+        from app import make_draft
+        with patch.dict('os.environ',{'GEMINI_API_KEY':'dummy'},clear=True),patch('app.urlopen',side_effect=TimeoutError()):
+            self.assertIn('offline fallback',make_draft('Title','Body text')['mode'])
+    def test_malformed_gemini_fails_closed(self):
+        import io
+        from app import make_draft
+        with patch.dict('os.environ',{'GEMINI_API_KEY':'dummy'},clear=True),patch('app.urlopen',return_value=io.BytesIO(b'{"candidates":[]}')):
+            self.assertIn('offline fallback',make_draft('Title','Body text')['mode'])
+    def test_invalid_category_schema(self):
+        import json
+        from app import parse_draft
+        self.obj['category_suggestion']='Unauthorized category'
+        with self.assertRaises(ValueError):parse_draft(json.dumps(self.obj))
+
 if __name__=='__main__':unittest.main()
