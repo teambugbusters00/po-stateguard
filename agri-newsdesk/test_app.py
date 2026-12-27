@@ -1,0 +1,51 @@
+import tempfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+from app import Desk, Conflict, Invalid, fallback, similarity
+
+class WorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.d=Desk(Path(self.temp.name)/'test.db')
+        self.i=self.d.ingest('Sample farm training event','This fictional training workshop covers record keeping and soil health. Verify with organizers.','https://example.com/source')
+    def tearDown(self):self.temp.cleanup()
+    def draft(self):
+        with patch.dict('os.environ',{},clear=True):return self.d.draft(self.i['id'],1)
+    def approve(self):
+        x=self.draft();return self.d.action(x['id'],x['version'],'APPROVE',True)
+    def test_ingestion_duplicate(self):
+        self.assertTrue(self.d.ingest(self.i['title'],self.i['body'],self.i['source'])['blocked']);self.assertEqual(len(self.d.snapshot()['items']),1)
+    def test_near_duplicate(self):
+        self.assertTrue(self.d.ingest('Different title',self.i['body']+' today',self.i['source'])['blocked'])
+    def test_bad_url(self):
+        with self.assertRaises(Invalid): self.d.ingest('test','a'*30,'javascript:alert(1)')
+    def test_approval_required(self):
+        with self.assertRaisesRegex(Conflict,'approval'):self.d.action(self.i['id'],1,'PUBLISH')
+    def test_stale_draft(self):
+        self.draft()
+        with self.assertRaisesRegex(Conflict,'Stale'):self.d.draft(self.i['id'],1)
+    def test_verification_required(self):
+        r=self.draft()
+        with self.assertRaisesRegex(Conflict,'verification'):self.d.action(r['id'],r['version'],'APPROVE')
+    def test_end_to_end(self):
+        a=self.approve();p=self.d.action(a['id'],a['version'],'PUBLISH',channel='Website');self.assertEqual(p['status'],'STAGED');self.assertEqual(len(self.d.snapshot()['outbox']),1)
+    def test_duplicate_delivery(self):
+        a=self.approve();p=self.d.action(a['id'],a['version'],'PUBLISH');
+        with self.assertRaisesRegex(Conflict,'Duplicate'):self.d.action(p['id'],p['version'],'PUBLISH')
+        self.assertEqual(len(self.d.snapshot()['outbox']),1)
+    def test_stale_delivery(self):
+        a=self.approve()
+        with self.assertRaisesRegex(Conflict,'Stale'):self.d.action(a['id'],a['version']-1,'PUBLISH')
+        self.assertEqual(len(self.d.snapshot()['outbox']),0)
+    def test_revise_invalidates_approval(self):
+        a=self.approve();r=self.d.action(a['id'],a['version'],'REVISE');self.assertFalse(r['verified']);self.assertIsNone(r['draft'])
+    def test_unsupported_number(self):
+        d=fallback(self.i['title'],self.i['body']);d['summary']='Invented 999 participants'
+        with patch('app.make_draft',return_value=d):r=self.d.draft(self.i['id'],1)
+        self.assertIn('999',r['draft']['numeric_flags'])
+        with self.assertRaisesRegex(Conflict,'unsupported numbers'):self.d.action(r['id'],r['version'],'APPROVE',True)
+    def test_audit_blocked(self):
+        with self.assertRaises(Conflict):self.d.action(self.i['id'],1,'PUBLISH')
+        self.assertEqual(self.d.snapshot()['audit'][0]['result'],'BLOCKED')
+    def test_multiple_channels(self):
+        a=self.approve();p=self.d.action(a['id'],a['version'],'PUBLISH');self.d.action(p['id'],p['version'],'PUBLISH',channel='Social');self.assertEqual(len(self.d.snapshot()['outbox']),2)
+if __name__=='__main__':unittest.main()
