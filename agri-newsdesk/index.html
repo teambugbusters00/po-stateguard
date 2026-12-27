@@ -1,10 +1,38 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AgriDesk | Editorial automation</title><link rel="stylesheet" href="style.css"></head><body>
-<aside class="sidebar"><div class="brand"><span class="logo">A<span>.</span></span><div>AgriDesk<small>EDITORIAL OPS</small></div></div><nav><a href="#overview">▦ &nbsp; Newsroom</a><a href="#intake">＋ &nbsp; Source intake</a><a href="#queue">◫ &nbsp; Editorial queue</a><a href="#outbox">↗ &nbsp; Distribution outbox</a><a href="#audit">◉ &nbsp; Audit log</a></nav><div class="sidebar-note"><span class="dot"></span> Secured demo<br><small>Independent concept · simulated publishing</small></div></aside>
-<main><header id="overview"><div><p class="eyebrow">EDITORIAL WORKSPACE</p><h1>Newsroom control center</h1><p>Source-to-distribution, with editors in control.</p></div><div class="header-actions"><div class="mode" id="mode">Loading engine…</div><button class="secondary" id="accessButton" type="button">Demo access</button></div></header>
-<section class="panel access-panel" id="accessPanel" hidden><h2>Connect to the newsroom</h2><p>Enter the demo access code set in the server environment. It is kept only for this browser session; never enter your Gemini key here.</p><form id="accessForm"><label>Demo access code<input type="password" id="accessCode" autocomplete="off" required placeholder="Workspace access code"></label><button type="submit">Unlock demo</button></form></section><section class="stats" id="stats" aria-label="Current workflow counts"></section>
-<section class="workflow"><div><span>01</span> Ingest source</div><b>→</b><div><span>02</span> Generate draft</div><b>→</b><div><span>03</span> Human review</div><b>→</b><div><span>04</span> Stage delivery</div></section>
-<div class="columns"><section class="panel" id="queue"><div class="section-head"><div><h2>Editorial queue</h2><p>Choose an intake item to review.</p></div><select id="filter" aria-label="Filter status"><option value="ALL">All statuses</option><option>INBOX</option><option>REVIEW</option><option>APPROVED</option><option>STAGED</option></select></div><div id="items" class="items"></div></section>
-<section class="panel detail" id="detail"><div class="section-head"><div><h2>Review workspace</h2><p>Source, generated copy and guarded actions.</p></div></div><p class="empty">Select an item to begin.</p></section></div>
-<section class="panel" id="intake"><div class="section-head"><div><h2>New source intake</h2><p>Paste a source extract. The system checks against existing items before drafting.</p></div><button class="secondary" id="duplicate" type="button">Try duplicate test</button></div><form id="intakeForm"><div class="formrow"><label>Headline<input name="title" required maxlength="220" placeholder="e.g. District soil health workshop"></label><label>Original source URL<input name="source" type="url" required placeholder="https://official-source.example"></label></div><label>Source text<textarea name="body" required minlength="25" maxlength="12000" rows="4" placeholder="Paste verified source material here…"></textarea></label><button type="submit">Add to queue</button></form></section>
-<div class="columns lower"><section class="panel" id="outbox"><div class="section-head"><div><h2>Distribution outbox</h2><p>Simulated channel deliveries — never sent.</p></div></div><div id="deliveries"></div></section><section class="panel" id="audit"><div class="section-head"><div><h2>Audit trail</h2><p>Recorded workflow decisions and guard rejections.</p></div></div><div id="events"></div></section></div>
-<footer>AgriDesk · interview prototype inspired by public agricultural media workflows. All preloaded stories are synthetic. No external publishing.</footer></main><div id="toast" role="status" aria-live="polite"></div><script src="config.js"></script><script src="ui.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#143d35"><title>AgriDesk | Newsroom OS</title>
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brandmark">a<span>.</span></div><div>AgriDesk<div class="brand-sub">NEWSROOM OS</div></div></div>
+  <div class="workspace"><span class="workspace-icon">K</span><div><strong>Agri media desk</strong><small>Independent demo workspace</small></div></div>
+  <nav aria-label="Workspace navigation">
+    <div class="nav-label">WORKSPACE</div>
+    <button data-view="overview" class="nav active"><span>▦</span> Overview</button>
+    <button data-view="stories" class="nav"><span>▤</span> Story desk <small id="queueCount"></small></button>
+    <button data-view="intake" class="nav"><span>⊕</span> Source intake</button>
+    <button data-view="localization" class="nav"><span>◎</span> Language studio</button>
+    <div class="nav-label">OPERATIONS</div>
+    <button data-view="outbox" class="nav"><span>↗</span> Distribution</button>
+    <button data-view="analytics" class="nav"><span>▥</span> Analytics</button>
+    <button data-view="audit" class="nav"><span>◷</span> Audit trail</button>
+    <button data-view="settings" class="nav"><span>⚙</span> Settings</button>
+  </nav>
+  <div class="sidebar-bottom"><div class="engine"><i id="engineDot"></i><div><b id="engineTitle">Connecting</b><small id="engineCaption">Checking workspace</small></div></div><button class="profile" id="accessButton"><span class="avatar">AD</span><div><b>Editorial workspace</b><small>Demo access</small></div><span>→</span></button></div>
+</aside>
+<div class="main">
+<header class="topbar"><div class="breadcrumb"><button id="menu" class="icon-button" aria-label="Open navigation">☰</button><span>Workspace</span><span class="slash">/</span><b id="crumb">Overview</b></div><div class="top-actions"><span class="env-label"><i></i> Preview environment</span><button class="secondary compact" id="refresh">↻ Refresh</button><button class="primary compact" data-go="intake">＋ New story</button></div></header>
+<main id="view" aria-live="polite"><div class="loading"><div class="spinner"></div><p>Loading editorial workspace…</p></div></main>
+<footer><span>AgriDesk · Independent prototype for agricultural media</span><span>Human approval required · No live publishing</span></footer>
+</div>
+</div>
+<div id="auth" class="auth-backdrop" hidden>
+  <section class="auth-card"><div class="auth-side"><div class="brandmark">a<span>.</span></div><p class="auth-kicker">EDITORIAL INTELLIGENCE</p><h1>From the field<br>to every reader.</h1><p>A single operations workspace for source intake, multilingual drafting, editorial review and governed distribution.</p><div class="auth-features"><span>✓ Source provenance & duplicate detection</span><span>✓ AI-assisted copy and localization</span><span>✓ Review gates and decision history</span></div><small>Independent portfolio concept · No affiliation</small></div><div class="auth-form"><div class="auth-title"><span class="eyebrow">SECURE WORKSPACE</span><h2>Sign in to AgriDesk</h2><p>Enter your workspace access code to open the newsroom.</p></div><form id="accessForm"><label>Workspace access code<input name="code" id="accessCode" type="password" required autocomplete="off" placeholder="Enter access code"></label><button class="primary" type="submit">Enter workspace <span>→</span></button><p id="authError" class="form-error" role="alert"></p></form><div class="auth-note">Your Gemini API credential stays on the server. Do not enter it here.</div></div></section>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="config.js?v=2"></script><script src="ui.js?v=2"></script>
+</body></html>

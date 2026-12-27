@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get('AGRIDESK_DB', ROOT / 'agri.db'))
 CATEGORIES = {'Markets': ['mandi','price','market','quintal'], 'Weather': ['weather','rain','forecast'], 'Policy': ['scheme','subsidy','government','deadline'], 'Events': ['event','workshop','conference','training']}
 CHANNELS = ('Website', 'WhatsApp', 'Social')
+PRIORITIES = ('Normal', 'High', 'Urgent')
 DRAFT_FIELDS = ('headline','summary','website','whatsapp','social','hindi','marathi','gujarati','bengali','editor_checks','category_suggestion')
 COPY_FIELDS = ('headline','summary','website','whatsapp','social','hindi','marathi','gujarati','bengali')
 GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite'
@@ -117,6 +118,9 @@ class Desk:
             db.executescript('''CREATE TABLE IF NOT EXISTS items(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,source TEXT NOT NULL,origin TEXT NOT NULL,category TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,verified INTEGER NOT NULL,draft TEXT,created TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,item_id TEXT,action TEXT,result TEXT,detail TEXT,at TEXT);
             CREATE TABLE IF NOT EXISTS outbox(item_id TEXT,channel TEXT,version INTEGER,content TEXT,at TEXT,PRIMARY KEY(item_id,channel));''')
+            columns={row['name'] for row in db.execute('PRAGMA table_info(items)')}
+            for name,default in (('assignee',''),('priority','Normal'),('due',''),('notes','')):
+                if name not in columns:db.execute(f"ALTER TABLE items ADD COLUMN {name} TEXT NOT NULL DEFAULT '{default}'")
     @contextmanager
     def conn(self):
         db=sqlite3.connect(self.path,timeout=10); db.row_factory=sqlite3.Row
@@ -145,7 +149,7 @@ class Desk:
             existing=db.execute('SELECT id,title,body FROM items').fetchall()
             dup=next((r for r in existing if norm(r['title'])==norm(title) or similarity(r['body'],body)>=.85),None)
             if dup:self.log(db,dup['id'],'INTAKE','BLOCKED','Exact title or ≥85% token overlap'); return {'blocked':True,'message':'Possible duplicate — already in queue','duplicate_id':dup['id']}
-            db.execute('INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?)',(i,title,body,source,origin,category(title+' '+body),'INBOX',1,0,None,now()))
+            db.execute('INSERT INTO items (id,title,body,source,origin,category,status,version,verified,draft,created) VALUES (?,?,?,?,?,?,?,?,?,?,?)',(i,title,body,source,origin,category(title+' '+body),'INBOX',1,0,None,now()))
             self.log(db,i,'INTAKE','OK','Source URL recorded; editor verification required')
             return self.row(db,i)
     def draft(self,i,version):
@@ -183,10 +187,38 @@ class Desk:
             result=self.row(db,i)
         if error:raise Conflict(error)
         return result
+    def update_metadata(self,i,version,assignee='',priority='Normal',due='',notes=''):
+        if not all(isinstance(x,str) for x in (assignee,priority,due,notes)):raise Invalid('Invalid assignment fields')
+        if len(assignee)>100 or len(notes)>2000 or priority not in PRIORITIES:raise Invalid('Invalid assignment fields')
+        if due:
+            try:
+                if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',due):raise ValueError()
+                datetime.strptime(due,'%Y-%m-%d')
+            except ValueError:raise Invalid('Use a valid due date')
+        with self.conn() as db:
+            db.execute('BEGIN IMMEDIATE');r=self.row(db,i)
+            if r['version']==version:
+                db.execute('UPDATE items SET assignee=?,priority=?,due=?,notes=?,version=version+1 WHERE id=?',(assignee.strip(),priority,due,notes.strip(),i))
+                self.log(db,i,'ASSIGN','OK','Desk assignment and priority updated');return self.row(db,i)
+            self.log(db,i,'ASSIGN','BLOCKED','Version changed')
+        raise Conflict('Stale version; reload item')
+    def edit_copy(self,i,version,field,content):
+        if field not in COPY_FIELDS or not isinstance(content,str) or not content.strip() or len(content)>5000:raise Invalid('Select a valid copy field and enter 1–5000 characters')
+        with self.conn() as db:
+            db.execute('BEGIN IMMEDIATE');r=self.row(db,i)
+            if r['version']!=version or r['status']!='REVIEW' or not r['draft']:
+                self.log(db,i,'EDIT','BLOCKED','Current review draft required')
+            else:
+                d=r['draft'];d[field]=content.strip()
+                d['numeric_flags']=sorted(numbers(' '.join(d[k] for k in COPY_FIELDS))-numbers(r['title']+' '+r['body']))
+                d['editor_modified']=True
+                db.execute('UPDATE items SET draft=?,verified=0,version=version+1 WHERE id=?',(json.dumps(d,ensure_ascii=False),i))
+                self.log(db,i,'EDIT','OK','Editor revised '+field);return self.row(db,i)
+        raise Conflict('Current review draft required; reload or return to inbox')
     def snapshot(self):
         with self.conn() as db:
             ids=db.execute('SELECT id FROM items ORDER BY created DESC,rowid DESC').fetchall()
-            return {'items':[self.row(db,r['id']) for r in ids], 'audit':[dict(x) for x in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 50')], 'outbox':[dict(x) for x in db.execute('SELECT * FROM outbox ORDER BY at DESC')], 'provider':('Gemini configured · '+os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)) if os.getenv('GEMINI_API_KEY') else ('LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else 'Offline rules / no API key')}
+            return {'metrics':{'decisions':db.execute('SELECT count(*) FROM audit').fetchone()[0],'blocked':db.execute("SELECT count(*) FROM audit WHERE result='BLOCKED'").fetchone()[0]},'items':[self.row(db,r['id']) for r in ids], 'audit':[dict(x) for x in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 50')], 'outbox':[dict(x) for x in db.execute('SELECT * FROM outbox ORDER BY at DESC')], 'provider':('Gemini configured · '+os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)) if os.getenv('GEMINI_API_KEY') else ('LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else 'Offline rules / no API key')}
 
 class Handler(BaseHTTPRequestHandler):
     desk=None
@@ -219,7 +251,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.desk.snapshot())
         f={'/':('index.html','text/html'),'/style.css':('style.css','text/css'),'/ui.js':('ui.js','application/javascript'),'/config.js':('config.js','application/javascript')}.get(path)
         if not f:return self.send_json({'error':'Not found'},404)
-        raw=(ROOT/f[0]).read_bytes();self.send_response(200);self.send_header('Content-Type',f[1]+'; charset=utf-8');self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.end_headers();self.wfile.write(raw)
+        raw=(ROOT/f[0]).read_bytes();self.send_response(200);self.send_header('Content-Type',f[1]+'; charset=utf-8');self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('Cache-Control','no-cache');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");self.end_headers();self.wfile.write(raw)
     def do_POST(self):
         if not self.authorized():return self.send_json({'error':'Demo access code required'},401)
         try:
@@ -238,6 +270,8 @@ class Handler(BaseHTTPRequestHandler):
                         if time.monotonic()-Handler.last_draft<3:return self.send_json({'error':'Please wait before requesting another AI draft'},429)
                         Handler.last_draft=time.monotonic();Handler.draft_count+=1
                 result=self.desk.draft(p['id'],p['version'])
+            elif path=='/api/metadata':result=self.desk.update_metadata(p['id'],p['version'],p.get('assignee',''),p.get('priority','Normal'),p.get('due',''),p.get('notes',''))
+            elif path=='/api/edit':result=self.desk.edit_copy(p['id'],p['version'],p['field'],p['content'])
             elif path=='/api/action':result=self.desk.action(p['id'],p['version'],p['action'],p.get('verified',False),p.get('channel','Website'))
             else:return self.send_json({'error':'Not found'},404)
             return self.send_json(result,409 if result.get('blocked') else 200)

@@ -49,6 +49,31 @@ class WorkflowTests(unittest.TestCase):
     def test_multiple_channels(self):
         a=self.approve();p=self.d.action(a['id'],a['version'],'PUBLISH');self.d.action(p['id'],p['version'],'PUBLISH',channel='Social');self.assertEqual(len(self.d.snapshot()['outbox']),2)
 
+    def test_assignment_and_stale_guard(self):
+        i=self.d.update_metadata(self.i['id'],1,'Desk editor','Urgent','2027-01-01','Verify official notice')
+        self.assertEqual((i['assignee'],i['priority'],i['due'],i['version']),('Desk editor','Urgent','2027-01-01',2))
+        with self.assertRaisesRegex(Conflict,'Stale'):self.d.update_metadata(i['id'],1,'Other')
+        self.assertEqual(self.d.snapshot()['metrics']['blocked'],1)
+    def test_invalid_assignment(self):
+        with self.assertRaises(Invalid):self.d.update_metadata(self.i['id'],1,priority='unknown')
+        with self.assertRaises(Invalid):self.d.update_metadata(self.i['id'],1,due='2027-02-31')
+    def test_copy_edit_recomputes_numeric_guard(self):
+        i=self.draft()
+        edited=self.d.edit_copy(i['id'],i['version'],'summary','Invented 999 participants')
+        self.assertTrue(edited['draft']['editor_modified'])
+        self.assertIn('999',edited['draft']['numeric_flags'])
+        with self.assertRaisesRegex(Conflict,'unsupported numbers'):self.d.action(i['id'],edited['version'],'APPROVE',True)
+        corrected=self.d.edit_copy(i['id'],edited['version'],'summary','Source-supported correction without figures.')
+        self.assertEqual(corrected['draft']['numeric_flags'],[])
+        a=self.d.action(i['id'],corrected['version'],'APPROVE',True)
+        with self.assertRaises(Conflict):self.d.edit_copy(i['id'],a['version'],'summary','Cannot edit approved copy')
+    def test_stale_copy_edit(self):
+        i=self.draft()
+        edited=self.d.edit_copy(i['id'],i['version'],'headline','Corrected headline')
+        with self.assertRaises(Conflict):self.d.edit_copy(i['id'],i['version'],'headline','Old headline')
+        self.assertEqual(self.d.snapshot()['items'][0]['version'],edited['version'])
+
+
 class GeminiTests(unittest.TestCase):
     def setUp(self):
         from app import DRAFT_FIELDS

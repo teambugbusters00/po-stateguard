@@ -1,4 +1,6 @@
-# AgriDesk — guarded agricultural newsroom automation
+# AgriDesk — agricultural newsroom OS
+
+Version 2 adds a responsive operations workspace: overview, searchable story desk, source intake, language studio, distribution, analytics, audit and settings. Desk assignments, priorities, due dates, notes and copy corrections are persisted through the same guarded API.
 
 **Independent interview prototype**, designed for a multilingual agricultural-media business. It is not affiliated with Krishi Jagran and does not connect to or publish on its systems. All three sample stories are fictional, including the sample market price. Do not treat them as news or advice.
 
@@ -14,7 +16,7 @@ Sources (company-owned, checked 27 Dec 2026):
 | Public business context | Proposed workflow improvement |
 |---|---|
 | News and knowledge dissemination | Centralized source intake with provenance, classifier, duplicate intake check |
-| Regional languages | Hindi translation draft with optional configured model; editorial review |
+| Regional languages | Hindi, Marathi, Gujarati and Bengali draft variants; editorial review |
 | Multiple digital/social channels | Create website, WhatsApp and social copy from one source |
 | Time-sensitive market/policy content | Explicit source verification; numeric consistency warning; version check |
 | Events and reporter submissions | Structured queue, triage and review status |
@@ -83,11 +85,11 @@ The important engineering idea is not to trust the AI to perform side effects: d
 python -m unittest -v
 ```
 
-25 unit and HTTP integration tests cover dedupe, invalid sources, approval, stale requests, numeric flags, revision, successful staging, multi-channel staging audit logging, Gemini schema parsing and failure fallback. HTTP integration tests check protected access, CORS and guarded state transitions. Live Gemini output is unverified until a key is configured.
+30 unit and HTTP integration tests cover dedupe, invalid sources, approval, stale requests, numeric flags, revision, successful staging, multi-channel staging audit logging, Gemini schema parsing and failure fallback. HTTP integration tests check protected access, CORS and guarded state transitions. Live Gemini output is unverified until a key is configured.
 
 ## Product validation and limits
 
-Validate with an editorial team before claiming impact: measure time to reviewed article, editor correction rate, duplicate false positives, source-verified rate, and approval-to-stage latency. Compare actual pilot outcomes versus a baseline; no fabricated performance claims. Next steps: authenticated user roles, real CMS integration with idempotency keys and retry handling, source verification tools, correction/withdrawal workflows, multilingual editorial quality evaluation, secret management, backups, monitoring and integrations that respect permissions. The current system is a single-user demo with a shared access code and simulated editor role, not production authorization; it is not a deployment-ready newsroom.
+Validate with an editorial team before claiming impact: measure time to reviewed article, editor correction rate, duplicate false positives, source-verified rate, and approval-to-stage latency. Compare actual pilot outcomes versus a baseline; no fabricated performance claims. Next steps: authenticated user roles, real CMS integration with idempotency keys and retry handling, source verification tools, correction/withdrawal workflows, multilingual editorial quality evaluation, secret management, backups, monitoring and integrations that respect permissions. The current system is a single-user demo with a shared access code and simulated editor role, not production authorization; it is not a deployment-ready newsroom. Assigned names are metadata, not access-controlled identities. Version 2 provides real server-side assignment and copy editing; copy corrections re-run the numeric heuristic, increment the story version and are limited to REVIEW. Analytics are measured from the stored stories and events, not fabricated business metrics. CSV exports are available for the story desk, outbox and recent audit history.
 
 ### Optional provider smoke check
 For operational verification, set `GEMINI_VERIFY_UNTIL` to a short-lived Unix timestamp in the future before a deploy. Startup asynchronously sends one synthetic editorial request to Gemini, validates structured output, and logs only result status, latency and token count. An expired/missing timestamp disables the check, and provider failure never blocks app startup. No source data or generated draft is persisted. The request can consume Gemini quota.

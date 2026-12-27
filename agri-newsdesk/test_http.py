@@ -54,6 +54,18 @@ class HTTPWorkflowTests(unittest.TestCase):
         self.assertEqual(self.call(path,{'id':i,'version':p['version']-1,'action':'PUBLISH','channel':'Social'})[0],409)
         self.assertEqual(self.call('/api/intake',{'title':item['title'],'body':item['body'],'source':item['source']})[0],409)
         _,out,_=self.call('/api/state');self.assertEqual(len(out['outbox']),1);self.assertEqual(sum(x['result']=='BLOCKED' for x in out['audit']),4)
+    def test_metadata_and_editor_http(self):
+        _,state,_=self.call('/api/state');i=state['items'][0]
+        p={'id':i['id'],'version':i['version'],'assignee':'Editor','priority':'High','due':'2027-01-01','notes':'Source check'}
+        self.assertEqual(self.call('/api/metadata',p,auth=False)[0],401)
+        status,updated,_=self.call('/api/metadata',p);self.assertEqual(status,200);self.assertEqual(updated['priority'],'High')
+        self.assertEqual(self.call('/api/metadata',p)[0],409)
+        with patch('app.make_draft',return_value=fallback(i['title'],i['body'])),patch.dict('os.environ',{'GEMINI_API_KEY':'','LLM_API_KEY':''}):
+            status,d,_=self.call('/api/draft',{'id':i['id'],'version':updated['version']})
+        self.assertEqual(status,200)
+        status,e,_=self.call('/api/edit',{'id':i['id'],'version':d['version'],'field':'headline','content':'Editorial correction'})
+        self.assertEqual(status,200);self.assertEqual(e['draft']['headline'],'Editorial correction')
+        self.assertEqual(self.call('/api/edit',{'id':i['id'],'version':d['version'],'field':'headline','content':'Stale correction'})[0],409)
     def test_static_app_files(self):
         for path in ('/','/style.css','/ui.js','/config.js'):
             with urlopen(self.base+path,timeout=3) as r:
