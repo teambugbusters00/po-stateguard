@@ -83,7 +83,7 @@ The important engineering idea is not to trust the AI to perform side effects: d
 python -m unittest -v
 ```
 
-18 unit tests cover dedupe, invalid sources, approval, stale requests, numeric flags, revision, successful staging, multi-channel staging audit logging, Gemini schema parsing and failure fallback. A direct HTTP smoke test also checks protected access, CORS and guarded state transitions. Live Gemini output is unverified until a key is configured.
+22 unit and HTTP integration tests cover dedupe, invalid sources, approval, stale requests, numeric flags, revision, successful staging, multi-channel staging audit logging, Gemini schema parsing and failure fallback. HTTP integration tests check protected access, CORS and guarded state transitions. Live Gemini output is unverified until a key is configured.
 
 ## Product validation and limits
 
