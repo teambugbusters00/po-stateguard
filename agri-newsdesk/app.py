@@ -89,6 +89,25 @@ def make_draft(title, body):
         obj=fallback(title,body); obj['mode']='Provider unavailable — offline fallback'; return obj
 
 
+def verify_gemini_startup():
+    """Opt-in, time-limited real-provider smoke check; never stores or publishes copy."""
+    try: deadline=float(os.getenv('GEMINI_VERIFY_UNTIL','0'))
+    except ValueError: return 'skipped'
+    if deadline <= time.time(): return 'skipped'
+    key=os.getenv('GEMINI_API_KEY'); model=os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)
+    if not key:
+        print('GEMINI_SMOKE_TEST FAIL: key missing',flush=True);return 'failed'
+    try:
+        result=gemini_draft('Synthetic editorial test: soil workshop','A fictional district agriculture office announced a workshop about soil testing. Attendance details must be verified before publication.',key,model)
+        # Log no content, secret, response payload, or account identifiers.
+        print('GEMINI_SMOKE_TEST PASS: fields='+str(len(DRAFT_FIELDS))+' latency_ms='+str(result['generation_ms'])+' tokens='+str(result.get('total_tokens')),flush=True)
+        return 'passed'
+    except Exception as exc:
+        status=getattr(exc,'code',None)
+        print('GEMINI_SMOKE_TEST FAIL: '+type(exc).__name__+(' HTTP '+str(status) if isinstance(status,int) else ''),flush=True)
+        return 'failed'
+
+
 class Conflict(Exception): pass
 class Invalid(Exception): pass
 class Desk:
@@ -231,4 +250,5 @@ if __name__=='__main__':
         raise SystemExit('Public hosting requires DEMO_ACCESS_TOKEN of at least 12 characters; configure server environment.')
     Handler.desk=Desk(DB); Handler.desk.seed()
     print(f'AgriDesk running on {host}:{port}',flush=True)
+    threading.Thread(target=verify_gemini_startup,daemon=True).start()
     ThreadingHTTPServer((host,port),Handler).serve_forever()

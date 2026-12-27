@@ -86,4 +86,19 @@ class GeminiTests(unittest.TestCase):
         self.obj['category_suggestion']='Unauthorized category'
         with self.assertRaises(ValueError):parse_draft(json.dumps(self.obj))
 
+class GeminiStartupProbeTests(unittest.TestCase):
+    def test_disabled_probe_does_not_call_provider(self):
+        from app import verify_gemini_startup
+        with patch.dict('os.environ',{},clear=True),patch('app.gemini_draft') as mock:
+            self.assertEqual(verify_gemini_startup(),'skipped');mock.assert_not_called()
+    def test_opt_in_probe_calls_provider_without_storing_draft(self):
+        from app import verify_gemini_startup
+        with patch.dict('os.environ',{'GEMINI_VERIFY_UNTIL':'9999999999','GEMINI_API_KEY':'dummy-test-key'},clear=True),patch('app.gemini_draft',return_value={'generation_ms':123,'total_tokens':250}) as mock,patch('builtins.print') as log:
+            self.assertEqual(verify_gemini_startup(),'passed');self.assertEqual(mock.call_count,1)
+            self.assertIn('PASS',log.call_args.args[0]);self.assertNotIn('dummy-test-key',log.call_args.args[0])
+    def test_failed_probe_does_not_crash_startup(self):
+        from app import verify_gemini_startup
+        with patch.dict('os.environ',{'GEMINI_VERIFY_UNTIL':'9999999999','GEMINI_API_KEY':'dummy-test-key'},clear=True),patch('app.gemini_draft',side_effect=TimeoutError()),patch('builtins.print') as log:
+            self.assertEqual(verify_gemini_startup(),'failed');self.assertIn('FAIL',log.call_args.args[0])
+
 if __name__=='__main__':unittest.main()

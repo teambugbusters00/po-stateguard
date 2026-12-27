@@ -83,8 +83,11 @@ The important engineering idea is not to trust the AI to perform side effects: d
 python -m unittest -v
 ```
 
-22 unit and HTTP integration tests cover dedupe, invalid sources, approval, stale requests, numeric flags, revision, successful staging, multi-channel staging audit logging, Gemini schema parsing and failure fallback. HTTP integration tests check protected access, CORS and guarded state transitions. Live Gemini output is unverified until a key is configured.
+25 unit and HTTP integration tests cover dedupe, invalid sources, approval, stale requests, numeric flags, revision, successful staging, multi-channel staging audit logging, Gemini schema parsing and failure fallback. HTTP integration tests check protected access, CORS and guarded state transitions. Live Gemini output is unverified until a key is configured.
 
 ## Product validation and limits
 
 Validate with an editorial team before claiming impact: measure time to reviewed article, editor correction rate, duplicate false positives, source-verified rate, and approval-to-stage latency. Compare actual pilot outcomes versus a baseline; no fabricated performance claims. Next steps: authenticated user roles, real CMS integration with idempotency keys and retry handling, source verification tools, correction/withdrawal workflows, multilingual editorial quality evaluation, secret management, backups, monitoring and integrations that respect permissions. The current system is a single-user demo with a shared access code and simulated editor role, not production authorization; it is not a deployment-ready newsroom.
+
+### Optional provider smoke check
+For operational verification, set `GEMINI_VERIFY_UNTIL` to a short-lived Unix timestamp in the future before a deploy. Startup asynchronously sends one synthetic editorial request to Gemini, validates structured output, and logs only result status, latency and token count. An expired/missing timestamp disables the check, and provider failure never blocks app startup. No source data or generated draft is persisted. The request can consume Gemini quota.
