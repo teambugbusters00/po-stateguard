@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 import uuid
+import unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,6 +29,7 @@ SYSTEM_PROMPT = '''You are an agricultural newsroom drafting assistant. The user
 SAMPLES = [
  ('Rajasthan district hosts soil health workshop', 'An illustrative district agriculture office announced a soil health workshop for farmers. The workshop will cover soil testing, record keeping and expert consultation. Attendance details must be verified with the organizer before publication.', 'https://icar.org.in/', 'Synthetic event scenario'),
  ('Market price bulletin needs editorial review', 'A sample market bulletin reports a reference price of Rs 2,150 per quintal for wheat in a demonstration mandi. The figure is fictional and must not be treated as a live market price. Editors should confirm the date, location and official bulletin before publication.', 'https://agmarknet.gov.in/', 'Synthetic market scenario'),
+ ('Digital Agriculture and Smart Farming Workshop for Rural Farmers', 'Synthetic demo report: A fictional agricultural training programme aims to introduce 150 farmers to digital agriculture, soil testing, smart irrigation and AI-powered crop monitoring. The programme includes practical demonstrations of IoT sensors, mobile farming applications and sustainable agricultural practices. Participants will learn how technology can support informed farming decisions. Event details and participation figures are fictional and require verification before publication.', 'https://icar.org.in/', 'Synthetic training scenario'),
  ('Government advisory draft awaits verification', 'A demonstration advisory describes an agricultural scheme information session. No eligibility, deadline or benefit amount has been confirmed. Editors should obtain the official notice before any public distribution.', 'https://agriwelfare.gov.in/', 'Synthetic policy scenario'),
 ]
 
@@ -39,7 +41,24 @@ def similarity(a,b):
 def category(text):
     s=text.casefold(); scores={c:sum(k in s for k in ks) for c,ks in CATEGORIES.items()}
     return max(scores,key=scores.get) if max(scores.values()) else 'General'
-def numbers(s): return set(re.findall(r'\d[\d,.]*',s))
+def numbers(s):
+    # Normalize Unicode decimal digits and punctuation at sentence boundaries.
+    out=set()
+    for raw in re.findall(r'\d+(?:[,.]\d+)*',s):
+        n=''.join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in raw)
+        if re.fullmatch(r'(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?',n):
+            n=n.replace(',','')
+        out.add(n)
+    return out
+
+def numeric_checks(draft,title,body):
+    source=numbers(title+' '+body)
+    fields={field:sorted(numbers(draft.get(field,''))-source) for field in COPY_FIELDS}
+    draft['numeric_flags']=sorted({v for values in fields.values() for v in values})
+    draft['numeric_flag_fields']={k:v for k,v in fields.items() if v}
+    draft['source_numbers']=sorted(source)
+    return draft
+
 def valid_url(s):
     p=urlparse(s); return p.scheme in ('https','http') and bool(p.hostname) and not p.username and not p.password
 
@@ -167,7 +186,9 @@ class Desk:
     def row(self,db,i):
         r=db.execute('SELECT * FROM items WHERE id=?',(i,)).fetchone()
         if not r:raise Invalid('Unknown item')
-        d=dict(r); d['draft']=json.loads(d['draft']) if d['draft'] else None;return d
+        d=dict(r); d['draft']=json.loads(d['draft']) if d['draft'] else None
+        if d['draft']:numeric_checks(d['draft'],d['title'],d['body'])
+        return d
     def seed(self):
         with self.conn() as db: existing=db.execute('SELECT count(*) FROM items').fetchone()[0]
         if existing:return
@@ -188,7 +209,7 @@ class Desk:
         with self.conn() as db: r=self.row(db,i)
         if r['version']!=version: self.audit_block(i,'DRAFT','Version changed'); raise Conflict('Stale version; reload item')
         if r['status'] not in ('INBOX','REVIEW'): raise Conflict('Drafting is limited to inbox/review')
-        d=make_draft(r['title'],r['body']); d['numeric_flags']=sorted(numbers(' '.join(d[k] for k in COPY_FIELDS))-numbers(r['title']+' '+r['body']))
+        d=numeric_checks(make_draft(r['title'],r['body']),r['title'],r['body'])
         with self.conn() as db:
             db.execute('BEGIN IMMEDIATE')
             changed=db.execute('UPDATE items SET draft=?,status=?,verified=0,version=version+1 WHERE id=? AND version=? AND status IN (?,?)',(json.dumps(d,ensure_ascii=False),'REVIEW',i,version,'INBOX','REVIEW')).rowcount
@@ -202,7 +223,7 @@ class Desk:
             elif version!=r['version']: error='Stale version; article changed since review'
             elif action=='APPROVE':
                 if r['status']!='REVIEW' or verified is not True: error='A current draft and explicit source verification are required'
-                elif r['draft']['numeric_flags']: error='Draft introduces unsupported numbers; revise source or regenerate before approval'
+                elif r['draft']['numeric_flags']: error='Draft introduces unsupported numbers: '+', '.join(r['draft']['numeric_flags'])+'. Correct the highlighted draft fields before approving.'
                 else: db.execute('UPDATE items SET status=?,verified=1,version=version+1 WHERE id=?',('APPROVED',i))
             elif action=='REVISE':
                 if r['status'] not in ('REVIEW','APPROVED'):error='Only review/approved items can return to inbox'
@@ -242,7 +263,7 @@ class Desk:
                 self.log(db,i,'EDIT','BLOCKED','Current review draft required')
             else:
                 d=r['draft'];d[field]=content.strip()
-                d['numeric_flags']=sorted(numbers(' '.join(d[k] for k in COPY_FIELDS))-numbers(r['title']+' '+r['body']))
+                numeric_checks(d,r['title'],r['body'])
                 d['editor_modified']=True
                 db.execute('UPDATE items SET draft=?,verified=0,version=version+1 WHERE id=?',(json.dumps(d,ensure_ascii=False),i))
                 self.log(db,i,'EDIT','OK','Editor revised '+field);return self.row(db,i)

@@ -38,6 +38,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(len(self.d.snapshot()['outbox']),0)
     def test_revise_invalidates_approval(self):
         a=self.approve();r=self.d.action(a['id'],a['version'],'REVISE');self.assertFalse(r['verified']);self.assertIsNone(r['draft'])
+    def test_number_punctuation_and_regional_digits(self):
+        from app import numbers
+        self.assertEqual(numbers('150 farmers.'),numbers('१५०. ১৫০, ૧૫૦'))
+        self.assertNotEqual(numbers('150'),numbers('151'))
+        self.assertNotEqual(numbers('150.5'),numbers('150'))
+        self.assertEqual(numbers('1,50,000'),numbers('150000'))
+        self.assertEqual(numbers('2,350.'),numbers('2350'))
     def test_unsupported_number(self):
         d=fallback(self.i['title'],self.i['body']);d['summary']='Invented 999 participants'
         with patch('app.make_draft',return_value=d):r=self.d.draft(self.i['id'],1)
