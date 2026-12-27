@@ -118,6 +118,12 @@ class GeminiTests(unittest.TestCase):
         with patch.dict('os.environ',env,clear=True),patch('app.gemini_draft',side_effect=TimeoutError()),patch('app.groq_draft',return_value={'mode':'Groq test',**self.obj}) as groq:
             self.assertIn('Fallback from Gemini',make_draft('Title','Body text')['mode'])
             groq.assert_called_once()
+    def test_token_budget_and_wall_clock(self):
+        from app import output_budget,make_draft
+        self.assertLess(output_budget('brief'),output_budget('x'*4000))
+        with patch.dict('os.environ',{},clear=True):
+            result=make_draft('Title','A source text with sufficient length.')
+            self.assertGreaterEqual(result['total_generation_ms'],0)
     def test_groq_responses_schema(self):
         import json,io
         from app import groq_draft
