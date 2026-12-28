@@ -10,6 +10,7 @@ import sqlite3
 import uuid
 import unicodedata
 from postgres_store import PostgresStore
+import research
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -437,7 +438,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get_content_type()!='application/json':raise Invalid('JSON required')
             p=json.loads(self.rfile.read(size));path=urlparse(self.path).path
             if not isinstance(p,dict):raise Invalid('Object expected')
-            if path=='/api/intake':result=self.desk.ingest(p['title'],p['body'],p['source'])
+            if path=='/api/research/search':result=research.search(p)
+            elif path=='/api/intake':result=self.desk.ingest(p['title'],p['body'],p['source'])
             elif path=='/api/draft':
                 if os.getenv('GEMINI_API_KEY') or os.getenv('GROQ_API_KEY') or os.getenv('LLM_API_KEY'):
                     with self.draft_lock:
@@ -455,6 +457,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path=='/api/action':result=self.desk.action(p['id'],p['version'],p['action'],p.get('verified',False),p.get('channel','Website'))
             else:return self.send_json({'error':'Not found'},404)
             return self.send_json(result,409 if result.get('blocked') else 200)
+        except research.ResearchLimit as e:return self.send_json({'error':str(e)},429)
+        except research.ResearchUnavailable as e:return self.send_json({'error':str(e)},503)
         except Conflict as e:return self.send_json({'error':str(e)},409)
         except (Invalid, KeyError, ValueError, TypeError, AttributeError) as e:return self.send_json({'error':str(e)},400)
         except Exception as e:

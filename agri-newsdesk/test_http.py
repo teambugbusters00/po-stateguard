@@ -38,6 +38,28 @@ class HTTPWorkflowTests(unittest.TestCase):
         try:
             with urlopen(req,timeout=3) as r:return r.status,json.load(r),r.headers
         except HTTPError as e:return e.code,json.load(e),e.headers
+    def test_research_http_auth_and_read_only(self):
+        from test_research import fixture
+        import research
+        research._recent.clear()
+        p={'topic':'Rajasthan wheat','category':'Markets','days':'7','language':'English'}
+        before=self.call('/api/state')[1]
+        with patch('research.fetch_feed',return_value=fixture()) as fetch:
+            self.assertEqual(self.call('/api/research/search',p,auth=False)[0],401)
+            fetch.assert_not_called()
+            self.assertEqual(self.call('/api/research/search',{'topic':'x'})[0],400)
+            fetch.assert_not_called()
+            status,result,_=self.call('/api/research/search',p)
+            self.assertEqual(status,200)
+            self.assertEqual(len(result['results']),1)
+            self.assertEqual(self.call('/api/research/search',p)[0],429)
+        after=self.call('/api/state')[1]
+        for key in ('items','outbox','audit','operations'):
+            self.assertEqual(before[key],after[key])
+        research._recent.clear()
+        with patch('research.fetch_feed',side_effect=TimeoutError):
+            self.assertEqual(self.call('/api/research/search',p)[0],503)
+
     def test_health_and_auth(self):
         self.assertEqual(self.call('/healthz',auth=False)[0],200)
         self.assertEqual(self.call('/api/state',auth=False)[0],401)

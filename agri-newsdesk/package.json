@@ -2,7 +2,7 @@
   "name": "agri-newsdesk",
   "private": true,
   "scripts": {
-    "build": "python -m compileall -q app.py postgres_store.py && node --check ui.js && python -m unittest -q",
+    "build": "python -m compileall -q app.py postgres_store.py research.py && node --check ui.js && python -m unittest -q",
     "start": "python app.py",
     "test": "python -m unittest -v"
   },
