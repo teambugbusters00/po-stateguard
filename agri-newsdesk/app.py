@@ -427,9 +427,9 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/api/state':
             if not self.authorized():return self.send_json({'error':'Demo access code required'},401)
             return self.send_json(self.desk.snapshot())
-        f={'/':('index.html','text/html'),'/style.css':('style.css','text/css'),'/ui.js':('ui.js','application/javascript'),'/config.js':('config.js','application/javascript')}.get(path)
+        f={'/':('index.html','text/html'),'/style.css':('style.css','text/css'),'/ui.js':('ui.js','application/javascript'),'/config.js':('config.js','application/javascript'),'/login-field.webp':('login-field.webp','image/webp')}.get(path)
         if not f:return self.send_json({'error':'Not found'},404)
-        raw=(ROOT/f[0]).read_bytes();self.send_response(200);self.send_header('Content-Type',f[1]+'; charset=utf-8');self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('Cache-Control','no-cache');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");self.end_headers();self.wfile.write(raw)
+        raw=(ROOT/f[0]).read_bytes();self.send_response(200);self.send_header('Content-Type',f[1]+('' if f[1].startswith('image/') else '; charset=utf-8'));self.send_header('Content-Length',str(len(raw)));self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('Cache-Control','no-cache');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");self.end_headers();self.wfile.write(raw)
     def do_POST(self):
         if not self.authorized():return self.send_json({'error':'Demo access code required'},401)
         try:

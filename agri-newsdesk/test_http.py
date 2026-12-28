@@ -93,9 +93,10 @@ class HTTPWorkflowTests(unittest.TestCase):
         self.assertEqual(status,200);self.assertEqual(e['draft']['headline'],'Editorial correction')
         self.assertEqual(self.call('/api/edit',{'id':i['id'],'version':d['version'],'field':'headline','content':'Stale correction'})[0],409)
     def test_static_app_files(self):
-        for path in ('/','/style.css','/ui.js','/config.js'):
+        for path in ('/','/style.css','/ui.js','/config.js','/login-field.webp'):
             with urlopen(self.base+path,timeout=3) as r:
                 self.assertEqual(r.status,200);self.assertGreater(len(r.read()),100)
+                if path.endswith('.webp'):self.assertEqual(r.headers.get_content_type(),'image/webp')
 
 
     def test_operations_http_auth_and_guards(self):

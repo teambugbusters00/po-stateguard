@@ -79,3 +79,18 @@ body{background:var(--bg)}
 @media(max-width:720px){.main main{padding:17px 12px}.desk-hero{padding:20px 16px;border-radius:6px}.desk-hero h2{font-size:28px}.page-head h1{font-size:27px}.metric strong{font-size:28px}.panel-head h2{font-size:18px}}
 /* Research desk: same restrained editorial vocabulary, not a chat widget. */
 .research-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.8fr);gap:18px;align-items:start}.research-query .note{margin-top:18px}.research-filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.research-externals{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.research-externals a,.research-row a.secondary{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.research-results-panel>input{width:100%;margin-bottom:14px}.research-result-count{font-size:12px;color:#576557;border-bottom:1px solid #d9ded3;padding:5px 0 12px}.research-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:17px 0;border-bottom:1px solid #d9ded3}.research-row:last-child{border:0;padding-bottom:0}.research-row h3{font-family:Georgia,"Times New Roman",serif;font-size:18px;line-height:1.35;margin:6px 0}.research-row h3 a{color:#263e2e;text-decoration:none}.research-row h3 a:hover{text-decoration:underline}.research-meta,.research-publisher{font-size:11px;color:#52694e}.research-row .actions{flex-shrink:0;flex-wrap:wrap;max-width:180px;justify-content:flex-end}.research-row .secondary{white-space:nowrap}@media(max-width:900px){.research-layout{grid-template-columns:1fr}.research-row{flex-wrap:wrap}.research-row .actions{max-width:none;justify-content:flex-start}}
+/* Sign-in cover: commissioned illustrative field artwork, readable on every viewport. */
+.auth-backdrop{background:#e9e9e0}
+.auth-card{width:min(1000px,100%);min-height:565px;grid-template-columns:1.12fr 1fr;border:1px solid #cfd6c7;border-radius:12px;box-shadow:0 20px 60px #223c2522}
+.auth-side{padding:44px 42px;background-color:#203b2c;background-image:linear-gradient(90deg,rgba(12,28,17,.86),rgba(12,28,17,.65) 65%,rgba(12,28,17,.30)),url('/login-field.webp');background-size:cover;background-position:center 69%;border-top:0;justify-content:flex-start}
+.auth-side .brandmark{margin-bottom:40px;background:#f7f1d8;color:#243e2d;border:1px solid #e1dfba;border-radius:8px}
+.auth-side h1{color:#fffdf2;font-size:44px;line-height:1.05;font-family:Georgia,"Times New Roman",serif;letter-spacing:-1.4px;margin-bottom:19px;text-shadow:0 2px 9px #071c1680}
+.auth-side .auth-kicker{color:#e8d7a2;letter-spacing:2.2px}
+.auth-side>p:not(.auth-kicker){color:#f1f5e7;max-width:350px;line-height:1.65}
+.auth-features{color:#f3f5e9;line-height:1.5;gap:12px}
+.auth-side small{margin-top:auto;padding-top:40px;color:#e0ead6;text-shadow:0 1px 4px #142b18}
+.auth-form{padding:58px 45px;background:#fffefa}
+.auth-title h2{font-size:30px;color:#263e2e;line-height:1.15}
+.auth-title .eyebrow{color:#9a5036}
+.auth-note{border:1px solid #e2e3d8;background:#f1f3eb;border-radius:6px;color:#475d48}
+@media(max-width:720px){.auth-card{grid-template-columns:1fr;max-width:440px;min-height:0}.auth-side{padding:27px;background-position:center 73%;min-height:235px}.auth-side .brandmark{margin-bottom:20px;width:42px;height:42px}.auth-side h1{font-size:30px;margin-bottom:5px}.auth-side small{padding-top:20px}.auth-form{padding:30px 27px}.auth-title h2{font-size:25px}}
