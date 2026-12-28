@@ -107,5 +107,26 @@ class HTTPWorkflowTests(unittest.TestCase):
         _,state,_=self.call('/api/state');self.assertEqual(len(state['operations']),4);self.assertEqual(len(state['items']),len(before['items']))
         self.assertEqual(len({x['kind'] for x in state['operations']}),4)
 
+
+    def test_operations_webhook_idempotency_and_metrics(self):
+        from concurrent.futures import ThreadPoolExecutor
+        payload={'event_id':'DEMO-EVENT-RETRY1','payload':{'kind':'DELEGATE_REQUEST','reference':'DEMO-PASS-RETRY1','region':'Delhi','title':'Synthetic retry record','details':'A fictional registration delivered twice for testing.','source':'https://krishijagran.com/','inbound':'Demo WhatsApp'}}
+        path='/api/ops/webhook'
+        self.assertEqual(self.call(path,payload,auth=False)[0],401)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results=list(pool.map(lambda _:self.call(path,payload),range(2)))
+        self.assertEqual([r[0] for r in results],[200,200])
+        first,second=[r[1] for r in results]
+        self.assertEqual(first['record_id'],second['record_id']);self.assertEqual({first['replay'],second['replay']},{True,False})
+        changed={'event_id':payload['event_id'],'payload':{**payload['payload'],'title':'Changed synthetic title'}}
+        self.assertEqual(self.call(path,changed)[0],409)
+        other={'event_id':'DEMO-EVENT-RETRY2','payload':payload['payload']}
+        self.assertEqual(self.call(path,other)[0],409)
+        bad={'event_id':'DEMO-EVENT-WRONG','payload':{**payload['payload'],'inbound':'Form'}}
+        self.assertEqual(self.call(path,bad)[0],400)
+        _,state,_=self.call('/api/state');self.assertEqual(len(state['operations']),1)
+        m=state['operations_metrics'];self.assertEqual(m['total'],1);self.assertEqual(m['pending'],1);self.assertEqual(m['unique_events'],1);self.assertEqual(m['replays'],1);self.assertEqual(m['blocked'],2)
+        self.assertEqual(m['by_kind'],{'DELEGATE_REQUEST':1})
+
 if __name__=='__main__': unittest.main()
 

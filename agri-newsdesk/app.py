@@ -1,6 +1,7 @@
 """AgriDesk: local editorial automation prototype; standard library only."""
 import json
 import hmac
+import hashlib
 import time
 import threading
 import os
@@ -185,7 +186,10 @@ class Desk:
             db.executescript('''CREATE TABLE IF NOT EXISTS items(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,source TEXT NOT NULL,origin TEXT NOT NULL,category TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,verified INTEGER NOT NULL,draft TEXT,created TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,item_id TEXT,action TEXT,result TEXT,detail TEXT,at TEXT);
             CREATE TABLE IF NOT EXISTS outbox(item_id TEXT,channel TEXT,version INTEGER,content TEXT,at TEXT,PRIMARY KEY(item_id,channel));
-            CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY,kind TEXT NOT NULL,reference TEXT NOT NULL,region TEXT NOT NULL,title TEXT NOT NULL,details TEXT NOT NULL,source TEXT NOT NULL,inbound TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,created TEXT NOT NULL,receipt TEXT NOT NULL,UNIQUE(kind,reference));''')
+            CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY,kind TEXT NOT NULL,reference TEXT NOT NULL,region TEXT NOT NULL,title TEXT NOT NULL,details TEXT NOT NULL,source TEXT NOT NULL,inbound TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,created TEXT NOT NULL,receipt TEXT NOT NULL,UNIQUE(kind,reference));
+            CREATE TABLE IF NOT EXISTS operations_events(event_id TEXT PRIMARY KEY,payload_hash TEXT NOT NULL,record_id TEXT NOT NULL,received TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS ops_kind_status_idx ON operations(kind,status);
+            CREATE INDEX IF NOT EXISTS audit_action_result_idx ON audit(action,result);''')
             columns={row['name'] for row in db.execute('PRAGMA table_info(items)')}
             for name,default in (('assignee',''),('priority','Normal'),('due',''),('notes','')):
                 if name not in columns:db.execute(f"ALTER TABLE items ADD COLUMN {name} TEXT NOT NULL DEFAULT '{default}'")
@@ -291,7 +295,8 @@ class Desk:
         r=db.execute('SELECT * FROM operations WHERE id=?',(i,)).fetchone()
         if not r:raise Invalid('Unknown operations record')
         return dict(r)
-    def ops_ingest(self,kind,reference,region,title,details,source,inbound='Form'):
+
+    def ops_validate(self,kind,reference,region,title,details,source,inbound='Form'):
         vals=(kind,reference,region,title,details,source,inbound)
         if not all(isinstance(v,str) for v in vals):raise Invalid('Invalid intake fields')
         kind,reference,region,title,details,source,inbound=(v.strip() for v in vals)
@@ -299,16 +304,49 @@ class Desk:
         if kind not in OPS_TYPES or inbound not in OPS_CHANNELS:raise Invalid('Unknown intake type or channel')
         if not re.fullmatch(r'DEMO-[A-Z0-9-]{3,40}',reference):raise Invalid('Use a fictional reference beginning DEMO-; no real contact information.')
         if not (2<=len(region)<=80 and 4<=len(title)<=180 and 20<=len(details)<=1500 and len(source)<=500 and valid_url(source)):raise Invalid('Region, title, 20–1500 characters of fictional details and HTTP(S) context URL required.')
+        return (kind,reference,region,title,details,source,inbound)
+    def ops_insert_tx(self,db,record):
+        kind,reference,region,title,details,source,inbound=record
+        existing=db.execute('SELECT id FROM operations WHERE kind=? AND reference=?',(kind,reference)).fetchone()
+        if existing:
+            self.log(db,existing['id'],'OPS_INTAKE','BLOCKED','Duplicate fictional reference for this workflow')
+            return {'blocked':True,'message':'Duplicate operations record — already in queue','duplicate_id':existing['id']}
+        i='ops-'+uuid.uuid4().hex[:10]
+        db.execute('INSERT INTO operations(id,kind,reference,region,title,details,source,inbound,status,version,created,receipt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(i,kind,reference,region,title,details,source,inbound,'NEW',1,now(),''))
+        self.log(db,i,'OPS_INTAKE','OK','Synthetic '+kind+' via '+inbound+'; manual review required')
+        return self.ops_row(db,i)
+    def ops_ingest(self,kind,reference,region,title,details,source,inbound='Form'):
+        record=self.ops_validate(kind,reference,region,title,details,source,inbound)
+        with self.conn() as db:
+            db.execute('BEGIN IMMEDIATE');return self.ops_insert_tx(db,record)
+    def ops_webhook(self,event_id,payload):
+        # Demo-only adapter, protected by the same workspace bearer code.
+        # Idempotency record and intake are committed together, including under concurrent retries.
+        if not isinstance(event_id,str) or not re.fullmatch(r'DEMO-EVENT-[A-Za-z0-9-]{3,40}',event_id):raise Invalid('Use a synthetic DEMO-EVENT reference')
+        if not isinstance(payload,dict):raise Invalid('Expected structured demo payload')
+        if set(payload)!=set(('kind','reference','region','title','details','source','inbound')):raise Invalid('Unexpected or missing demo webhook fields')
+        vals=self.ops_validate(**payload)
+        if vals[-1] not in ('Demo WhatsApp','Demo Email'):raise Invalid('Only mock WhatsApp or email webhook channels are accepted')
+        digest=hashlib.sha256(json.dumps(vals,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
         with self.conn() as db:
             db.execute('BEGIN IMMEDIATE')
-            existing=db.execute('SELECT id FROM operations WHERE kind=? AND reference=?',(kind,reference)).fetchone()
-            if existing:
-                self.log(db,existing['id'],'OPS_INTAKE','BLOCKED','Duplicate fictional reference for this workflow')
-                return {'blocked':True,'message':'Duplicate operations record — already in queue','duplicate_id':existing['id']}
-            i='ops-'+uuid.uuid4().hex[:10]
-            db.execute('INSERT INTO operations(id,kind,reference,region,title,details,source,inbound,status,version,created,receipt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(i,kind,reference,region,title,details,source,inbound,'NEW',1,now(),''))
-            self.log(db,i,'OPS_INTAKE','OK','Synthetic '+kind+' via '+inbound+'; manual review required')
-            return self.ops_row(db,i)
+            prior=db.execute('SELECT payload_hash,record_id FROM operations_events WHERE event_id=?',(event_id,)).fetchone()
+            if prior:
+                i=prior['record_id']
+                if not hmac.compare_digest(prior['payload_hash'],digest):
+                    self.log(db,i,'OPS_WEBHOOK','BLOCKED','Event ID reused with conflicting payload')
+                    return {'blocked':True,'message':'Idempotency conflict — event ID already used with different data'}
+                self.log(db,i,'OPS_WEBHOOK_REPLAY','OK','Identical event retry; no new operations record')
+                return {'event_id':event_id,'record_id':i,'replay':True,'status':self.ops_row(db,i)['status']}
+            record=self.ops_insert_tx(db,vals)
+            if record.get('blocked'):return record
+            i=record['id']
+            db.execute('INSERT INTO operations_events VALUES(?,?,?,?)',(event_id,digest,i,now()))
+            self.log(db,i,'OPS_WEBHOOK','OK','Mock event accepted once; no provider connection')
+            return {'event_id':event_id,'record_id':i,'replay':False,'status':record['status']}
+    def ops_metrics(self,db):
+        states={r['status']:r['n'] for r in db.execute('SELECT status,count(*) n FROM operations GROUP BY status')}
+        return {'total':sum(states.values()),'pending':sum(states.get(k,0) for k in ('NEW','REVIEW','NEEDS_INFO')),'reviewed':sum(states.get(k,0) for k in ('VERIFIED','STAGED')),'staged':states.get('STAGED',0),'blocked':db.execute("SELECT count(*) FROM audit WHERE action LIKE 'OPS_%' AND result='BLOCKED'").fetchone()[0],'unique_events':db.execute('SELECT count(*) FROM operations_events').fetchone()[0],'replays':db.execute("SELECT count(*) FROM audit WHERE action='OPS_WEBHOOK_REPLAY' AND result='OK'").fetchone()[0],'by_kind':{r['kind']:r['n'] for r in db.execute('SELECT kind,count(*) n FROM operations GROUP BY kind')}}
     def ops_action(self,i,version,action,verified=False):
         error=None
         with self.conn() as db:
@@ -340,7 +378,7 @@ class Desk:
     def snapshot(self):
         with self.conn() as db:
             ids=db.execute('SELECT id FROM items ORDER BY created DESC,rowid DESC').fetchall()
-            return {'metrics':{'decisions':db.execute('SELECT count(*) FROM audit').fetchone()[0],'blocked':db.execute("SELECT count(*) FROM audit WHERE result='BLOCKED'").fetchone()[0]},'items':[self.row(db,r['id']) for r in ids], 'operations':[dict(x) for x in db.execute('SELECT * FROM operations ORDER BY created DESC,rowid DESC')], 'audit':[dict(x) for x in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 50')], 'outbox':[dict(x) for x in db.execute('SELECT * FROM outbox ORDER BY at DESC')], 'provider':('Gemini configured · '+os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)+(' · Groq fallback configured' if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else '')+(' · secondary LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else '')) if os.getenv('GEMINI_API_KEY') else ('Groq configured · '+os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else ('LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else 'Offline rules / no API key'))}
+            return {'metrics':{'decisions':db.execute('SELECT count(*) FROM audit').fetchone()[0],'blocked':db.execute("SELECT count(*) FROM audit WHERE result='BLOCKED'").fetchone()[0]},'items':[self.row(db,r['id']) for r in ids], 'operations':[dict(x) for x in db.execute('SELECT * FROM operations ORDER BY created DESC,rowid DESC')], 'operations_metrics':self.ops_metrics(db), 'audit':[dict(x) for x in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 50')], 'outbox':[dict(x) for x in db.execute('SELECT * FROM outbox ORDER BY at DESC')], 'provider':('Gemini configured · '+os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)+(' · Groq fallback configured' if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else '')+(' · secondary LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else '')) if os.getenv('GEMINI_API_KEY') else ('Groq configured · '+os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else ('LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else 'Offline rules / no API key'))}
 
 class Handler(BaseHTTPRequestHandler):
     desk=None
@@ -365,7 +403,9 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         if path=='/healthz':
             try:
-                with self.desk.conn() as db: db.execute('SELECT count(*) FROM items').fetchone()
+                with self.desk.conn() as db:
+                    db.execute('SELECT count(*) FROM items').fetchone()
+                    db.execute('SELECT count(*) FROM operations_events').fetchone()
                 return self.send_json({'status':'ok','service':'AgriDesk'})
             except sqlite3.Error:return self.send_json({'status':'unready'},503)
         if path=='/api/state':
@@ -393,6 +433,7 @@ class Handler(BaseHTTPRequestHandler):
                         Handler.last_draft=time.monotonic();Handler.draft_count+=1
                 result=self.desk.draft(p['id'],p['version'])
             elif path=='/api/ops/intake':result=self.desk.ops_ingest(p['kind'],p['reference'],p['region'],p['title'],p['details'],p['source'],p.get('inbound','Form'))
+            elif path=='/api/ops/webhook':result=self.desk.ops_webhook(p['event_id'],p['payload'])
             elif path=='/api/ops/action':result=self.desk.ops_action(p['id'],p['version'],p['action'],p.get('verified',False))
             elif path=='/api/metadata':result=self.desk.update_metadata(p['id'],p['version'],p.get('assignee',''),p.get('priority','Normal'),p.get('due',''),p.get('notes',''))
             elif path=='/api/edit':result=self.desk.edit_copy(p['id'],p['version'],p['field'],p['content'])
