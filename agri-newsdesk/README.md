@@ -16,7 +16,7 @@ Sources (company-owned, checked 27 Dec 2026):
 | Public business context | Proposed workflow improvement |
 |---|---|
 | News and knowledge dissemination | Centralized source intake with provenance, classifier, duplicate intake check |
-| Regional languages | Hindi, Marathi, Gujarati and Bengali draft variants; editorial review |
+| Regional languages | 12 regional-language draft variants; editorial review |
 | Multiple digital/social channels | Create website, WhatsApp and social copy from one source |
 | Time-sensitive market/policy content | Explicit source verification; numeric consistency warning; version check |
 | Events and reporter submissions | Structured queue, triage and review status |
@@ -41,7 +41,7 @@ export GEMINI_MODEL="gemini-3.5-flash-lite"  # optional, set to a model availabl
 python app.py
 ```
 
-Use `$env:GEMINI_API_KEY = '...'` in PowerShell. The Gemini-native REST API uses a JSON response schema and produces English web, WhatsApp, and social copy, four localization drafts (Hindi, Marathi, Gujarati, Bengali), a suggested category and a human verification checklist. It does not independently check source accuracy. Model responses are validated, failures fall back to offline extraction with a visible status, and measured latency/token counts are displayed when returned. Provider availability and actual translations require a real key. Only use authorized non-sensitive source text. Gemini receives that text when configured. Legacy OpenAI-compatible settings remain supported for local testing, but Gemini takes priority.
+Use `$env:GEMINI_API_KEY = '...'` in PowerShell. The Gemini-native REST API uses a JSON response schema and produces English web, WhatsApp, and social copy, 12 localization drafts (Hindi, Marathi, Gujarati, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi, Odia, Assamese and Urdu), a suggested category and a human verification checklist. It does not independently check source accuracy. Model responses are validated, failures fall back to offline extraction with a visible status, and measured latency/token counts are displayed when returned. Provider availability and actual translations require a real key. Only use authorized non-sensitive source text. Gemini receives that text when configured. Legacy OpenAI-compatible settings remain supported for local testing, but Gemini takes priority.
 
 ### Deploy from GitHub to Render (free demo)
 
