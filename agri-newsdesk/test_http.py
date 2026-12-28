@@ -75,5 +75,37 @@ class HTTPWorkflowTests(unittest.TestCase):
             with urlopen(self.base+path,timeout=3) as r:
                 self.assertEqual(r.status,200);self.assertGreater(len(r.read()),100)
 
+
+    def test_operations_http_auth_and_guards(self):
+        payload={'kind':'FIELD_REPORT','reference':'DEMO-FTJ-99','region':'Rajasthan','title':'Synthetic field report','details':'Fictional report for testing only. Editorial review is required.','source':'https://krishijagran.com/ftj/','inbound':'Demo WhatsApp'}
+        self.assertEqual(self.call('/api/ops/intake',payload,auth=False)[0],401)
+        status,row,_=self.call('/api/ops/intake',payload);self.assertEqual(status,200)
+        self.assertEqual(self.call('/api/ops/intake',payload)[0],409)
+        path='/api/ops/action';i=row['id'];v=row['version']
+        self.assertEqual(self.call(path,{'id':i,'version':v,'action':'STAGE'})[0],409)
+        self.assertEqual(self.call(path,{'id':i,'version':v,'action':'REVIEW'},auth=False)[0],401)
+        status,row,_=self.call(path,{'id':i,'version':v,'action':'REVIEW'});self.assertEqual(status,200)
+        self.assertEqual(self.call(path,{'id':i,'version':v,'action':'VERIFY','verified':True})[0],409)
+        self.assertEqual(self.call(path,{'id':i,'version':row['version'],'action':'VERIFY'})[0],409)
+        status,row,_=self.call(path,{'id':i,'version':row['version'],'action':'VERIFY','verified':True});self.assertEqual(status,200)
+        status,row,_=self.call(path,{'id':i,'version':row['version'],'action':'STAGE'});self.assertEqual(status,200);self.assertTrue(row['receipt'].startswith('SIM-'))
+        self.assertEqual(self.call(path,{'id':i,'version':row['version'],'action':'STAGE'})[0],409)
+        _,state,_=self.call('/api/state');self.assertEqual(len(state['operations']),1);self.assertEqual(state['operations'][0]['status'],'STAGED');self.assertEqual(len(state['outbox']),0)
+        self.assertTrue(any(x['action']=='OPS_STAGE' and x['result']=='BLOCKED' for x in state['audit']))
+    def test_operations_demo_ref_and_clarification(self):
+        payload={'kind':'DELEGATE_REQUEST','reference':'real-contact','region':'Delhi','title':'Synthetic delegate','details':'Fictional event intake requiring confirmation.','source':'https://krishijagran.com/','inbound':'Form'}
+        self.assertEqual(self.call('/api/ops/intake',payload)[0],400)
+        payload['reference']='DEMO-PASS-42'
+        status,row,_=self.call('/api/ops/intake',payload);self.assertEqual(status,200)
+        i=row['id'];path='/api/ops/action'
+        _,row,_=self.call(path,{'id':i,'version':row['version'],'action':'REVIEW'})
+        status,row,_=self.call(path,{'id':i,'version':row['version'],'action':'REQUEST_INFO'});self.assertEqual(status,200);self.assertEqual(row['status'],'NEEDS_INFO')
+        self.assertEqual(self.call(path,{'id':i,'version':row['version'],'action':'VERIFY','verified':True})[0],409)
+        status,row,_=self.call(path,{'id':i,'version':row['version'],'action':'REVIEW'});self.assertEqual(status,200);self.assertEqual(row['status'],'REVIEW')
+    def test_operations_seed_isolated_and_idempotent(self):
+        _,before,_=self.call('/api/state');self.desk.seed_ops();self.desk.seed_ops()
+        _,state,_=self.call('/api/state');self.assertEqual(len(state['operations']),4);self.assertEqual(len(state['items']),len(before['items']))
+        self.assertEqual(len({x['kind'] for x in state['operations']}),4)
+
 if __name__=='__main__': unittest.main()
 

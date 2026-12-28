@@ -168,6 +168,14 @@ def verify_gemini_startup():
         return 'failed'
 
 
+OPS_TYPES=('FIELD_REPORT','AWARD_NOMINATION','DELEGATE_REQUEST','PARTNER_INQUIRY')
+OPS_CHANNELS=('Form','Demo WhatsApp','Demo Email')
+OPS_SAMPLES=(
+ ('FIELD_REPORT','DEMO-FTJ-001','Rajasthan','Synthetic field report','Fictional demonstration: a farmer reporter shares a potential soil-health event story. Editorial staff must review the actual source independently.','https://krishijagran.com/ftj/','Demo WhatsApp'),
+ ('AWARD_NOMINATION','DEMO-MFOI-001','Punjab','Synthetic farmer award nomination','Fictional nomination example with placeholder evidence. An operations reviewer must check eligibility and supporting documents. This is not an award nomination.','https://krishijagran.com/events/millionaire-farmer-of-india-awards-2023/','Form'),
+ ('DELEGATE_REQUEST','DEMO-PASS-001','Gujarat','Synthetic delegate registration','Fictional request for a demonstration delegate pass. No real registration, payment or pass issuance is performed.','https://krishijagran.com/news/mfoi-2024-a-step-by-step-guide-to-get-delegatevisitor-pass/','Demo Email'),
+ ('PARTNER_INQUIRY','DEMO-LEAD-001','Delhi','Synthetic exhibitor inquiry','Fictional exhibitor asks about an agriculture event partnership. Route to a human business-development reviewer; never send a real response.','https://agri100.krishijagran.com/','Form'),
+)
 class Conflict(Exception): pass
 class Invalid(Exception): pass
 class Desk:
@@ -176,7 +184,8 @@ class Desk:
         with self.conn() as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS items(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,source TEXT NOT NULL,origin TEXT NOT NULL,category TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,verified INTEGER NOT NULL,draft TEXT,created TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,item_id TEXT,action TEXT,result TEXT,detail TEXT,at TEXT);
-            CREATE TABLE IF NOT EXISTS outbox(item_id TEXT,channel TEXT,version INTEGER,content TEXT,at TEXT,PRIMARY KEY(item_id,channel));''')
+            CREATE TABLE IF NOT EXISTS outbox(item_id TEXT,channel TEXT,version INTEGER,content TEXT,at TEXT,PRIMARY KEY(item_id,channel));
+            CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY,kind TEXT NOT NULL,reference TEXT NOT NULL,region TEXT NOT NULL,title TEXT NOT NULL,details TEXT NOT NULL,source TEXT NOT NULL,inbound TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,created TEXT NOT NULL,receipt TEXT NOT NULL,UNIQUE(kind,reference));''')
             columns={row['name'] for row in db.execute('PRAGMA table_info(items)')}
             for name,default in (('assignee',''),('priority','Normal'),('due',''),('notes','')):
                 if name not in columns:db.execute(f"ALTER TABLE items ADD COLUMN {name} TEXT NOT NULL DEFAULT '{default}'")
@@ -276,10 +285,62 @@ class Desk:
                 db.execute('UPDATE items SET draft=?,verified=0,version=version+1 WHERE id=?',(json.dumps(d,ensure_ascii=False),i))
                 self.log(db,i,'EDIT','OK','Editor revised '+field);return self.row(db,i)
         raise Conflict('Current review draft required; reload or return to inbox')
+
+    # Additive operations desk for fictional field reports and event intake.
+    def ops_row(self,db,i):
+        r=db.execute('SELECT * FROM operations WHERE id=?',(i,)).fetchone()
+        if not r:raise Invalid('Unknown operations record')
+        return dict(r)
+    def ops_ingest(self,kind,reference,region,title,details,source,inbound='Form'):
+        vals=(kind,reference,region,title,details,source,inbound)
+        if not all(isinstance(v,str) for v in vals):raise Invalid('Invalid intake fields')
+        kind,reference,region,title,details,source,inbound=(v.strip() for v in vals)
+        reference=reference.upper()
+        if kind not in OPS_TYPES or inbound not in OPS_CHANNELS:raise Invalid('Unknown intake type or channel')
+        if not re.fullmatch(r'DEMO-[A-Z0-9-]{3,40}',reference):raise Invalid('Use a fictional reference beginning DEMO-; no real contact information.')
+        if not (2<=len(region)<=80 and 4<=len(title)<=180 and 20<=len(details)<=1500 and len(source)<=500 and valid_url(source)):raise Invalid('Region, title, 20–1500 characters of fictional details and HTTP(S) context URL required.')
+        with self.conn() as db:
+            db.execute('BEGIN IMMEDIATE')
+            existing=db.execute('SELECT id FROM operations WHERE kind=? AND reference=?',(kind,reference)).fetchone()
+            if existing:
+                self.log(db,existing['id'],'OPS_INTAKE','BLOCKED','Duplicate fictional reference for this workflow')
+                return {'blocked':True,'message':'Duplicate operations record — already in queue','duplicate_id':existing['id']}
+            i='ops-'+uuid.uuid4().hex[:10]
+            db.execute('INSERT INTO operations(id,kind,reference,region,title,details,source,inbound,status,version,created,receipt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',(i,kind,reference,region,title,details,source,inbound,'NEW',1,now(),''))
+            self.log(db,i,'OPS_INTAKE','OK','Synthetic '+kind+' via '+inbound+'; manual review required')
+            return self.ops_row(db,i)
+    def ops_action(self,i,version,action,verified=False):
+        error=None
+        with self.conn() as db:
+            db.execute('BEGIN IMMEDIATE');r=self.ops_row(db,i)
+            state=r['status'];receipt=r['receipt'];target=None
+            if type(version) is not int or version!=r['version']:error='Stale operations version; reload record'
+            elif action=='REVIEW' and state in ('NEW','NEEDS_INFO'):target='REVIEW'
+            elif action=='REQUEST_INFO' and state=='REVIEW':target='NEEDS_INFO'
+            elif action=='VERIFY' and state=='REVIEW':
+                if verified is not True:error='Explicit human review confirmation is required'
+                else:target='VERIFIED'
+            elif action=='STAGE' and state=='VERIFIED' and not receipt:
+                target='STAGED';receipt='SIM-'+i.removeprefix('ops-').upper()
+            elif action=='STAGE' and receipt:error='Duplicate handoff already staged'
+            else:error='Action not allowed from current operations state'
+            if error:self.log(db,i,'OPS_'+str(action),'BLOCKED',error)
+            else:
+                db.execute('UPDATE operations SET status=?,receipt=?,version=version+1 WHERE id=?',(target,receipt,i))
+                self.log(db,i,'OPS_'+action,'OK','Simulation only; no message, pass or award issued' if action=='STAGE' else 'Operations workflow state updated')
+            result=self.ops_row(db,i)
+        if error:raise Conflict(error)
+        return result
+    def seed_ops(self):
+        # Preserve all records and avoid creating duplicate synthetic examples on restart.
+        with self.conn() as db: existing=db.execute('SELECT count(*) FROM operations').fetchone()[0]
+        if existing:return
+        for record in OPS_SAMPLES:self.ops_ingest(*record)
+
     def snapshot(self):
         with self.conn() as db:
             ids=db.execute('SELECT id FROM items ORDER BY created DESC,rowid DESC').fetchall()
-            return {'metrics':{'decisions':db.execute('SELECT count(*) FROM audit').fetchone()[0],'blocked':db.execute("SELECT count(*) FROM audit WHERE result='BLOCKED'").fetchone()[0]},'items':[self.row(db,r['id']) for r in ids], 'audit':[dict(x) for x in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 50')], 'outbox':[dict(x) for x in db.execute('SELECT * FROM outbox ORDER BY at DESC')], 'provider':('Gemini configured · '+os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)+(' · Groq fallback configured' if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else '')+(' · secondary LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else '')) if os.getenv('GEMINI_API_KEY') else ('Groq configured · '+os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else ('LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else 'Offline rules / no API key'))}
+            return {'metrics':{'decisions':db.execute('SELECT count(*) FROM audit').fetchone()[0],'blocked':db.execute("SELECT count(*) FROM audit WHERE result='BLOCKED'").fetchone()[0]},'items':[self.row(db,r['id']) for r in ids], 'operations':[dict(x) for x in db.execute('SELECT * FROM operations ORDER BY created DESC,rowid DESC')], 'audit':[dict(x) for x in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 50')], 'outbox':[dict(x) for x in db.execute('SELECT * FROM outbox ORDER BY at DESC')], 'provider':('Gemini configured · '+os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)+(' · Groq fallback configured' if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else '')+(' · secondary LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else '')) if os.getenv('GEMINI_API_KEY') else ('Groq configured · '+os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else ('LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else 'Offline rules / no API key'))}
 
 class Handler(BaseHTTPRequestHandler):
     desk=None
@@ -331,6 +392,8 @@ class Handler(BaseHTTPRequestHandler):
                         if time.monotonic()-Handler.last_draft<3:return self.send_json({'error':'Please wait before requesting another AI draft'},429)
                         Handler.last_draft=time.monotonic();Handler.draft_count+=1
                 result=self.desk.draft(p['id'],p['version'])
+            elif path=='/api/ops/intake':result=self.desk.ops_ingest(p['kind'],p['reference'],p['region'],p['title'],p['details'],p['source'],p.get('inbound','Form'))
+            elif path=='/api/ops/action':result=self.desk.ops_action(p['id'],p['version'],p['action'],p.get('verified',False))
             elif path=='/api/metadata':result=self.desk.update_metadata(p['id'],p['version'],p.get('assignee',''),p.get('priority','Normal'),p.get('due',''),p.get('notes',''))
             elif path=='/api/edit':result=self.desk.edit_copy(p['id'],p['version'],p['field'],p['content'])
             elif path=='/api/action':result=self.desk.action(p['id'],p['version'],p['action'],p.get('verified',False),p.get('channel','Website'))
@@ -343,7 +406,7 @@ if __name__=='__main__':
     host=os.getenv('HOST','127.0.0.1'); port=int(os.getenv('PORT','8000'))
     if host not in ('127.0.0.1','localhost','::1') and len(Handler.access_token)<12:
         raise SystemExit('Public hosting requires DEMO_ACCESS_TOKEN of at least 12 characters; configure server environment.')
-    Handler.desk=Desk(DB); Handler.desk.seed()
+    Handler.desk=Desk(DB); Handler.desk.seed(); Handler.desk.seed_ops()
     print(f'AgriDesk running on {host}:{port}',flush=True)
     threading.Thread(target=verify_gemini_startup,daemon=True).start()
     ThreadingHTTPServer((host,port),Handler).serve_forever()

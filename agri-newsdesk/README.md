@@ -93,3 +93,7 @@ Validate with an editorial team before claiming impact: measure time to reviewed
 
 ### Optional provider smoke check
 For operational verification, set `GEMINI_VERIFY_UNTIL` to a short-lived Unix timestamp in the future before a deploy. Startup asynchronously sends one synthetic editorial request to Gemini, validates structured output, and logs only result status, latency and token count. An expired/missing timestamp disables the check, and provider failure never blocks app startup. No source data or generated draft is persisted. The request can consume Gemini quota.
+
+
+## Field & events operations sandbox
+This independent, synthetic workflow is inspired by [Farmer the Journalist](https://krishijagran.com/ftj/), [MFOI delegate registration](https://krishijagran.com/news/mfoi-2024-a-step-by-step-guide-to-get-delegatevisitor-pass/) and [Agri100](https://agri100.krishijagran.com/). It supports field reports, award nominations, delegate requests and partner inquiries, with explicitly mock inbound channels. The server persists synthetic references, blocks duplicate and stale requests, requires human review confirmation and stages an internal simulation receipt. Field reports can prefill the existing editorial intake. No real contacts, registrations, passes, awards, external messages or integrations are used. The official links are program context, not verification of the fictional records. Test duplicate and stale actions from the page and inspect Audit Trail.
