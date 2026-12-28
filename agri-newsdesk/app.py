@@ -9,6 +9,7 @@ import re
 import sqlite3
 import uuid
 import unicodedata
+from postgres_store import PostgresStore
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,6 +18,13 @@ from urllib.parse import urlparse, quote
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
+if __name__=='__main__':
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(ROOT/'.env.local',override=False)
+        load_dotenv(ROOT/'.env',override=False)
+    except ImportError:
+        pass
 DB = Path(os.environ.get('AGRIDESK_DB', ROOT / 'agri.db'))
 CATEGORIES = {'Markets': ['mandi','price','market','quintal'], 'Weather': ['weather','rain','forecast'], 'Policy': ['scheme','subsidy','government','deadline'], 'Events': ['event','workshop','conference','training']}
 CHANNELS = ('Website', 'WhatsApp', 'Social')
@@ -180,8 +188,12 @@ OPS_SAMPLES=(
 class Conflict(Exception): pass
 class Invalid(Exception): pass
 class Desk:
-    def __init__(self,path):
-        self.path=str(path)
+    def __init__(self,path,database_url=None,direct_url=None,schema='agridesk'):
+        self.path=str(path); self.pg=None
+        if database_url:
+            self.pg=PostgresStore(database_url,direct_url,schema)
+            self.pg.migrate()
+            return
         with self.conn() as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS items(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,source TEXT NOT NULL,origin TEXT NOT NULL,category TEXT NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,verified INTEGER NOT NULL,draft TEXT,created TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,item_id TEXT,action TEXT,result TEXT,detail TEXT,at TEXT);
@@ -195,6 +207,9 @@ class Desk:
                 if name not in columns:db.execute(f"ALTER TABLE items ADD COLUMN {name} TEXT NOT NULL DEFAULT '{default}'")
     @contextmanager
     def conn(self):
+        if self.pg:
+            with self.pg.transaction() as db:yield db
+            return
         db=sqlite3.connect(self.path,timeout=10); db.row_factory=sqlite3.Row
         try:
             yield db; db.commit()
@@ -211,7 +226,7 @@ class Desk:
         if d['draft']:numeric_checks(d['draft'],d['title'],d['body'])
         return d
     def seed(self):
-        with self.conn() as db: existing=db.execute('SELECT count(*) FROM items').fetchone()[0]
+        with self.conn() as db: existing=db.execute('SELECT count(*) AS n FROM items').fetchone()['n']
         if existing:return
         for t,b,s,o in SAMPLES:self.ingest(t,b,s,o)
     def ingest(self,title,body,source,origin='User supplied intake'):
@@ -346,7 +361,7 @@ class Desk:
             return {'event_id':event_id,'record_id':i,'replay':False,'status':record['status']}
     def ops_metrics(self,db):
         states={r['status']:r['n'] for r in db.execute('SELECT status,count(*) n FROM operations GROUP BY status')}
-        return {'total':sum(states.values()),'pending':sum(states.get(k,0) for k in ('NEW','REVIEW','NEEDS_INFO')),'reviewed':sum(states.get(k,0) for k in ('VERIFIED','STAGED')),'staged':states.get('STAGED',0),'blocked':db.execute("SELECT count(*) FROM audit WHERE action LIKE 'OPS_%' AND result='BLOCKED'").fetchone()[0],'unique_events':db.execute('SELECT count(*) FROM operations_events').fetchone()[0],'replays':db.execute("SELECT count(*) FROM audit WHERE action='OPS_WEBHOOK_REPLAY' AND result='OK'").fetchone()[0],'by_kind':{r['kind']:r['n'] for r in db.execute('SELECT kind,count(*) n FROM operations GROUP BY kind')}}
+        return {'total':sum(states.values()),'pending':sum(states.get(k,0) for k in ('NEW','REVIEW','NEEDS_INFO')),'reviewed':sum(states.get(k,0) for k in ('VERIFIED','STAGED')),'staged':states.get('STAGED',0),'blocked':db.execute("SELECT count(*) AS n FROM audit WHERE action LIKE 'OPS_%' AND result='BLOCKED'").fetchone()['n'],'unique_events':db.execute('SELECT count(*) AS n FROM operations_events').fetchone()['n'],'replays':db.execute("SELECT count(*) AS n FROM audit WHERE action='OPS_WEBHOOK_REPLAY' AND result='OK'").fetchone()['n'],'by_kind':{r['kind']:r['n'] for r in db.execute('SELECT kind,count(*) n FROM operations GROUP BY kind')}}
     def ops_action(self,i,version,action,verified=False):
         error=None
         with self.conn() as db:
@@ -371,14 +386,14 @@ class Desk:
         return result
     def seed_ops(self):
         # Preserve all records and avoid creating duplicate synthetic examples on restart.
-        with self.conn() as db: existing=db.execute('SELECT count(*) FROM operations').fetchone()[0]
+        with self.conn() as db: existing=db.execute('SELECT count(*) AS n FROM operations').fetchone()['n']
         if existing:return
         for record in OPS_SAMPLES:self.ops_ingest(*record)
 
     def snapshot(self):
         with self.conn() as db:
-            ids=db.execute('SELECT id FROM items ORDER BY created DESC,rowid DESC').fetchall()
-            return {'metrics':{'decisions':db.execute('SELECT count(*) FROM audit').fetchone()[0],'blocked':db.execute("SELECT count(*) FROM audit WHERE result='BLOCKED'").fetchone()[0]},'items':[self.row(db,r['id']) for r in ids], 'operations':[dict(x) for x in db.execute('SELECT * FROM operations ORDER BY created DESC,rowid DESC')], 'operations_metrics':self.ops_metrics(db), 'audit':[dict(x) for x in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 50')], 'outbox':[dict(x) for x in db.execute('SELECT * FROM outbox ORDER BY at DESC')], 'provider':('Gemini configured · '+os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)+(' · Groq fallback configured' if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else '')+(' · secondary LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else '')) if os.getenv('GEMINI_API_KEY') else ('Groq configured · '+os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else ('LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else 'Offline rules / no API key'))}
+            ids=db.execute('SELECT id FROM items ORDER BY created DESC,id DESC').fetchall()
+            return {'storage':'Neon Postgres' if self.pg else 'SQLite demo','metrics':{'decisions':db.execute('SELECT count(*) AS n FROM audit').fetchone()['n'],'blocked':db.execute("SELECT count(*) AS n FROM audit WHERE result='BLOCKED'").fetchone()['n']},'items':[self.row(db,r['id']) for r in ids], 'operations':[dict(x) for x in db.execute('SELECT * FROM operations ORDER BY created DESC,id DESC')], 'operations_metrics':self.ops_metrics(db), 'audit':[dict(x) for x in db.execute('SELECT * FROM audit ORDER BY id DESC LIMIT 50')], 'outbox':[dict(x) for x in db.execute('SELECT * FROM outbox ORDER BY at DESC')], 'provider':('Gemini configured · '+os.getenv('GEMINI_MODEL',GEMINI_DEFAULT_MODEL)+(' · Groq fallback configured' if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else '')+(' · secondary LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else '')) if os.getenv('GEMINI_API_KEY') else ('Groq configured · '+os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') if os.getenv('GROQ_API_KEY') and os.getenv('GROQ_MODEL','qwen/qwen3.8-27b') else ('LLM configured' if all(os.getenv(k) for k in ('LLM_API_KEY','LLM_BASE_URL','LLM_MODEL')) else 'Offline rules / no API key'))}
 
 class Handler(BaseHTTPRequestHandler):
     desk=None
@@ -404,10 +419,10 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/healthz':
             try:
                 with self.desk.conn() as db:
-                    db.execute('SELECT count(*) FROM items').fetchone()
-                    db.execute('SELECT count(*) FROM operations_events').fetchone()
-                return self.send_json({'status':'ok','service':'AgriDesk'})
-            except sqlite3.Error:return self.send_json({'status':'unready'},503)
+                    db.execute('SELECT count(*) AS n FROM items').fetchone()
+                    db.execute('SELECT count(*) AS n FROM operations_events').fetchone()
+                return self.send_json({'status':'ok','service':'AgriDesk','storage':'postgres' if self.desk.pg else 'sqlite'})
+            except Exception:return self.send_json({'status':'unready'},503)
         if path=='/api/state':
             if not self.authorized():return self.send_json({'error':'Demo access code required'},401)
             return self.send_json(self.desk.snapshot())
@@ -442,12 +457,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(result,409 if result.get('blocked') else 200)
         except Conflict as e:return self.send_json({'error':str(e)},409)
         except (Invalid, KeyError, ValueError, TypeError, AttributeError) as e:return self.send_json({'error':str(e)},400)
+        except Exception as e:
+            if isinstance(e, sqlite3.Error) or (self.desk.pg and isinstance(e,self.desk.pg.driver.Error)):
+                print('Database request failed: '+type(e).__name__,flush=True)
+                return self.send_json({'error':'Database temporarily unavailable'},503)
+            raise
 
 if __name__=='__main__':
     host=os.getenv('HOST','127.0.0.1'); port=int(os.getenv('PORT','8000'))
     if host not in ('127.0.0.1','localhost','::1') and len(Handler.access_token)<12:
         raise SystemExit('Public hosting requires DEMO_ACCESS_TOKEN of at least 12 characters; configure server environment.')
-    Handler.desk=Desk(DB); Handler.desk.seed(); Handler.desk.seed_ops()
+    try:
+        Handler.desk=Desk(DB,os.getenv('DATABASE_URL'),os.getenv('DATABASE_URL_UNPOOLED'))
+        Handler.desk.seed(); Handler.desk.seed_ops()
+        print('Storage ready: '+ ('Neon Postgres' if Handler.desk.pg else 'SQLite demo'),flush=True)
+    except Exception as exc:
+        print('Storage initialization failed: '+type(exc).__name__,flush=True)
+        raise SystemExit(1) from None
     print(f'AgriDesk running on {host}:{port}',flush=True)
     threading.Thread(target=verify_gemini_startup,daemon=True).start()
     ThreadingHTTPServer((host,port),Handler).serve_forever()
