@@ -12,3 +12,47 @@ progress{appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;
 .provider-fallback{background:#fff7e8;border-color:#e8c98e;color:#835a12}.provider-offline{background:#fff0ed;border-color:#ecc1b9;color:#943a2e}
 .editor-main .draft-copy{padding:17px;background:#f9fbf9;border:1px solid #e4ece5;border-radius:10px;font-size:14px;line-height:1.8}
 .tab.active{box-shadow:inset 0 -2px #2b7655}.stage{border-radius:11px}.primary{box-shadow:0 3px 10px #195f3430}
+
+/* AgriDesk editorial refresh: warm paper, restrained greens and a clear overview hierarchy. */
+:root{--bg:#edf2ee;--paper:#fff;--ink:#17342c;--muted:#526d62;--line:#dae6dd;--green:#16654f;--deep:#123d33;--radius:16px;--shadow:0 3px 16px #1b40230c}
+body{background:radial-gradient(ellipse at 80% 0%,#e4eee4,transparent 45%),var(--bg)}
+.sidebar{background:linear-gradient(165deg,#123b30 0%,#153d34 50%,#102e27 100%);border-right:1px solid #31584a;box-shadow:4px 0 16px #0f362012}
+.brandmark{box-shadow:0 5px 14px #102e2440;border:1px solid #d8f8bb}
+.workspace{background:#ffffff0d;border-color:#ffffff26;border-radius:12px;padding:13px 10px}
+.nav{padding:11px 12px;border-radius:9px;transition:background .16s,color .16s}
+.nav.active{background:#c4ed9f19;box-shadow:inset 3px 0 #c4ed9f;color:#f5fff4}
+.topbar{background:#fdfefb;box-shadow:0 3px 12px #183a2610;height:68px}
+.main main{padding:28px clamp(20px,3vw,44px)}
+.page-head{margin-bottom:20px}.page-head h1{font-size:clamp(26px,2.6vw,34px)}
+.desk-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(225px,.75fr);gap:28px;align-items:center;overflow:hidden;padding:32px 34px;border-radius:18px;color:#f2f8ec;background:radial-gradient(ellipse at 100% 0%,#427455 0%,transparent 60%),linear-gradient(120deg,#143f34,#1a5140);box-shadow:0 13px 26px #153d3429;margin-bottom:28px}
+.desk-hero::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.23;background-image:linear-gradient(90deg,#b5d4b312 1px,transparent 1px),linear-gradient(#b5d4b312 1px,transparent 1px);background-size:30px 30px}
+.desk-hero-copy,.desk-hero-visual{position:relative;z-index:1;min-width:0}
+.desk-hero-kicker{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:750;letter-spacing:1.4px;color:#e0f1af;margin-bottom:11px}
+.desk-hero-kicker i,.data-status i{width:7px;height:7px;background:#c9ec9c;border-radius:50%;box-shadow:0 0 0 4px #abdb9e24}
+.desk-hero h2{font-size:clamp(25px,3vw,38px);letter-spacing:-1.6px;line-height:1.1;font-weight:720;margin-bottom:10px}
+.desk-hero p{font-size:14px;line-height:1.6;max-width:450px;color:#d2e4d8}
+.desk-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hero-action{border-radius:9px;padding:10px 14px;font-weight:690;color:#194031;background:#d8efb5;display:inline-flex;align-items:center;gap:13px;font-size:12px;min-height:39px}
+.hero-action:hover{background:#eefbd7}.secondary-hero{color:#f1f9e9;background:#ffffff10;border:1px solid #b5e8bc55}.secondary-hero:hover{background:#ffffff24}
+.desk-hero-visual{border:1px solid #a3d6ab33;border-radius:15px;background:#092b2533;padding:13px 14px 14px;min-width:0}
+.desk-hero-visual svg{display:block;width:100%;max-height:145px}
+.desk-hero-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;border-top:1px solid #c8e6c52b;padding-top:11px;color:#d0e8d4;font-size:11px}
+.desk-hero-meta b{display:block;color:#e1f1c4;font-size:18px;line-height:1.2;margin-bottom:4px}
+.section-caption{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:13px}
+.section-caption .eyebrow{margin-bottom:4px}.section-caption h2{font-size:21px;font-weight:730}.data-status{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#456c56;white-space:nowrap}.data-status i{background:#3d9763}
+.metric{position:relative;background:#fff;border-top:1px solid var(--line);min-height:139px;padding:19px;box-shadow:0 5px 18px #173d280a;border-bottom:3px solid #a6c9b2}
+.metric:nth-child(2){border-bottom-color:#ddbb75}.metric:nth-child(2) .metric-icon{background:#fff2d8;color:#8e5c10}
+.metric:nth-child(3){border-bottom-color:#6cb390}.metric:nth-child(4){border-bottom-color:#83abc5}.metric:nth-child(4) .metric-icon{background:#e6eff5;color:#386881}
+.metric strong{font-size:36px;font-weight:730;margin:9px 0;letter-spacing:-1.8px;font-variant-numeric:tabular-nums}.metric-icon{width:34px;height:34px;border-radius:10px}
+.panel{border-radius:16px;box-shadow:0 5px 20px #173d2810}
+.panel-head h2{font-size:18px;letter-spacing:-.45px}.stage{border-radius:12px;min-height:120px;transition:border-color .12s,background .12s}.stage:hover{background:#e4f1e8}
+.stage b{font-size:28px}.stage-label{letter-spacing:.1px}.progress-list{gap:18px}.bar{height:10px}.bar-fill{background:linear-gradient(90deg,#3f936b,#83b89d)}
+.table-panel{overflow:hidden}.table-panel th{background:#f2f6f1}.table-panel td{padding-top:16px;padding-bottom:16px}.story-title{font-size:13px;line-height:1.5}
+.auth-backdrop{background:radial-gradient(ellipse at 20% 10%,#dde9d9,transparent 55%),#edf2ee}
+.auth-side{background:radial-gradient(ellipse at 85% 10%,#3c6b4c,transparent 65%),linear-gradient(130deg,#123c31,#193e32)}
+.auth-card{border:1px solid #d7e4d9;border-radius:22px;box-shadow:0 22px 72px #143d352b}.auth-form{background:#fff}
+.primary{border-radius:9px;box-shadow:0 4px 10px #1a67492a}.secondary{border-radius:9px}
+.note{border-radius:11px;background:#eaf4ec;border:1px solid #d1e4d5}
+@media(max-width:1050px){.main main{padding:22px}.desk-hero{padding:27px;gap:16px}.metric{padding:14px;min-height:128px}.metric strong{font-size:30px}}
+@media(max-width:720px){.topbar{height:58px}.main main{padding:16px 12px}.desk-hero{grid-template-columns:1fr;padding:22px;gap:17px;margin-bottom:23px;border-radius:15px}.desk-hero h2{font-size:28px}.desk-hero-visual{padding:10px 12px}.desk-hero-visual svg{max-height:98px}.desk-hero-meta b{font-size:16px}.desk-hero-actions{margin-top:16px}.metric{min-height:112px;padding:12px}.metric strong{font-size:29px}.section-caption h2{font-size:18px}.data-status{font-size:10px}.stage{min-height:105px}.auth-card{border-radius:17px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important}}
