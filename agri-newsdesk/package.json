@@ -1,0 +1,13 @@
+{
+  "name": "agri-newsdesk",
+  "private": true,
+  "scripts": {
+    "build": "python -m compileall -q app.py postgres_store.py research.py && node --check ui.js && python -m unittest -q",
+    "start": "python app.py",
+    "test": "python -m unittest -v"
+  },
+  "dependencies": {
+    "@neon/config": "^1.20.0",
+    "@neon/env": "^2.2.1"
+  }
+}

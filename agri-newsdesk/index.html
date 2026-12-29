@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#143d35"><title>AgriDesk | Newsroom OS</title>
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brandmark">a<span>.</span></div><div>AgriDesk<div class="brand-sub">NEWSROOM OS</div></div></div>
+  <div class="workspace"><span class="workspace-icon">K</span><div><strong>Agri media desk</strong><small>Independent demo workspace</small></div></div>
+  <nav aria-label="Workspace navigation">
+    <div class="nav-label">WORKSPACE</div>
+    <button data-view="overview" class="nav active"><span>▦</span> Overview</button>
+    <button data-view="stories" class="nav"><span>▤</span> Story desk <small id="queueCount"></small></button>
+    <button data-view="research" class="nav"><span>⌕</span> Research assistant</button>
+    <button data-view="intake" class="nav"><span>⊕</span> Source intake</button>
+    <button data-view="localization" class="nav"><span>◎</span> Language studio</button>
+    <div class="nav-label">OPERATIONS</div>
+    <button data-view="operations" class="nav"><span>✳</span> Field &amp; events</button>
+    <button data-view="outbox" class="nav"><span>↗</span> Distribution</button>
+    <button data-view="analytics" class="nav"><span>▥</span> Analytics</button>
+    <button data-view="audit" class="nav"><span>◷</span> Audit trail</button>
+    <button data-view="settings" class="nav"><span>⚙</span> Settings</button>
+  </nav>
+  <div class="sidebar-bottom"><div class="engine"><i id="engineDot"></i><div><b id="engineTitle">Connecting</b><small id="engineCaption">Checking workspace</small></div></div><button class="profile" id="accessButton"><span class="avatar">AD</span><div><b>Editorial workspace</b><small>Demo access</small></div><span>→</span></button></div>
+</aside>
+<div class="main">
+<header class="topbar"><div class="breadcrumb"><button id="menu" class="icon-button" aria-label="Open navigation">☰</button><span>Workspace</span><span class="slash">/</span><b id="crumb">Overview</b></div><div class="top-actions"><span class="env-label"><i></i> Preview environment</span><button class="secondary compact" id="refresh">↻ Refresh</button><button class="primary compact" data-go="intake">＋ New story</button></div></header>
+<main id="view" aria-live="polite"><div class="loading"><div class="spinner"></div><p>Loading editorial workspace…</p></div></main>
+<footer><span>AgriDesk · Independent prototype for agricultural media</span><span>Human approval required · No live publishing</span></footer>
+</div>
+</div>
+<div id="auth" class="auth-backdrop" hidden>
+  <section class="auth-card"><div class="auth-side"><div class="brandmark">a<span>.</span></div><p class="auth-kicker">EDITORIAL INTELLIGENCE</p><h1>From the field<br>to every reader.</h1><p>A single operations workspace for source intake, multilingual drafting, editorial review and governed distribution.</p><div class="auth-features"><span>✓ Source provenance & duplicate detection</span><span>✓ AI-assisted copy and localization</span><span>✓ Review gates and decision history</span></div><small>Independent portfolio concept · Illustrative field imagery</small></div><div class="auth-form"><div class="auth-title"><span class="eyebrow">SECURE WORKSPACE</span><h2>Sign in to AgriDesk</h2><p>Enter your workspace access code to open the newsroom.</p></div><form id="accessForm"><label>Workspace access code<input name="code" id="accessCode" type="password" required autocomplete="off" placeholder="Enter access code"></label><button class="primary" type="submit">Enter workspace <span>→</span></button><p id="authError" class="form-error" role="alert"></p></form><div class="auth-note">Private workspace · Use your access code only. Service credentials stay on the server.</div></div></section>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="config.js?v=5"></script><script src="ui.js?v=11"></script>
+</body></html>
+
